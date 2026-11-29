@@ -40,11 +40,3 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20
-  - type: web
-    name: tp-kinshasa
-    runtime: static
-    branch: arena/887c759c-matchly-project
-    plan: free
-    buildCommand: echo "Site statique - aucun build requis"
-    staticPublishPath: ./tp-kinshasa
-    autoDeploy: true
