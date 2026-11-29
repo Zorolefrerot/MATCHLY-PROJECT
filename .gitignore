@@ -1,6 +1,7 @@
 /node_modules/
 /dist/
 /.vercel/
+/image-search/
 /shopflow/android/app/shopflow-test-debug.keystore
 /shopflow/.env
 /shopflow/.env.*
