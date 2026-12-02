@@ -12,6 +12,7 @@ import {
   Globe,
   LayoutDashboard,
   LoaderCircle,
+  Mail,
   Lock,
   LogOut,
   Package,
@@ -2014,6 +2015,16 @@ export function App() {
                     );
                   })}
                 </div>
+                <aside className="flex flex-col gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#0A4DFF]"><Mail className="h-5 w-5" /></span>
+                    <div>
+                      <h2 className="text-sm font-extrabold text-slate-900">Un problème ou une question ?</h2>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">Contactez l’équipe ShopFlow par e-mail.</p>
+                    </div>
+                  </div>
+                  <a href="mailto:shopflowrdc@gmail.com?subject=Assistance%20ShopFlow" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0A4DFF] px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-700" aria-label="Contacter l’assistance ShopFlow par e-mail">shopflowrdc@gmail.com</a>
+                </aside>
                 <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
                   <button type="button" onClick={() => { setScreenMode('landing'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
                     <ExternalLink className="h-4 w-4" /> {moreCopy.site}
