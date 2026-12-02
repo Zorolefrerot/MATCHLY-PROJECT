@@ -403,3 +403,116 @@ h1 span { color: #1749c8; }
   .step-card,.tool-card,.plan-card,.nav-cta,.button,.text-link span { transition: none; }
   .step-card:hover,.tool-card:hover,.plan-card:hover { transform: none; }
 }
+
+/* High-contrast art direction: vivid cobalt, ink navy and a warm citron accent. */
+:root {
+  --ink: #111b32;
+  --blue: #2457e6;
+  --muted: #59677e;
+  --line: #e1e7f0;
+  --citron: #d6ff56;
+}
+.site-header { background: rgba(255,255,255,.96); box-shadow: 0 5px 22px rgba(16,26,51,.07); }
+.brand { color: #101a33; }
+.nav-cta { color: #101a33; background: var(--citron); box-shadow: 0 7px 18px rgba(167,208,49,.22); }
+.nav-cta:hover { color: white; background: #1749c8; }
+.hero {
+  color: #f7f9ff;
+  background:
+    radial-gradient(ellipse at 76% 11%, rgba(37,87,230,.36), transparent 34%),
+    radial-gradient(ellipse at 7% 100%, rgba(214,255,86,.09), transparent 36%),
+    #101a33;
+}
+.hero-copy .eyebrow { border-color: rgba(255,255,255,.17); color: #e1e9f8; background: rgba(255,255,255,.07); box-shadow: none; }
+.status-dot { background: var(--citron); box-shadow: 0 0 0 4px rgba(214,255,86,.13); }
+h1,h2,h3 { color: #111b32; }
+.hero h1 { color: #fff; }
+.hero h1 span { color: var(--citron); }
+.hero-lede { color: #c0cbe0; }
+.hero .button-primary { color: #101a33; background: var(--citron); box-shadow: 0 12px 25px rgba(214,255,86,.16); }
+.hero .button-primary:hover { color: white; background: #2457e6; }
+.hero .button-secondary { color: #f7f9ff; border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.06); }
+.hero .button-secondary:hover { border-color: rgba(255,255,255,.55); background: rgba(255,255,255,.11); }
+.test-note { border-color: rgba(214,255,86,.29); color: #d9e4d0; background: rgba(214,255,86,.08); }
+.test-note > span { color: #101a33; background: var(--citron); }
+.test-note strong { color: #efffbf; }
+.hero-footnote,.hero-footnote strong { color: #aab7cf; }
+.hero-visual { z-index: 0; }
+.hero-visual::before {
+  position: absolute;
+  z-index: -1;
+  top: -19px;
+  right: -18px;
+  width: 126px;
+  height: 126px;
+  border: 1px solid rgba(214,255,86,.55);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(214,255,86,.18), rgba(214,255,86,0) 70%);
+  content: '';
+}
+.hero-photo-wrap { border-color: rgba(255,255,255,.88); box-shadow: 0 28px 78px rgba(0,0,0,.36), 0 0 0 1px rgba(214,255,86,.3); }
+.hero-photo { object-position: 56% center; }
+.hero-visual-caption { color: #c2cce0; }
+.caption-dot { background: var(--citron); box-shadow: 0 0 0 4px rgba(214,255,86,.13); }
+.category-strip { border-top-color: rgba(255,255,255,.16); color: #d0d9e9; }
+.category-strip i { background: #9babca; }
+.category-strip span { letter-spacing: .01em; }
+.section-steps { background: #fff; }
+.section-steps .eyebrow,.day-section .eyebrow { color: #2457e6; }
+.step-card { border-color: #e7ebf1; background: linear-gradient(155deg,#fff,#f9fbff); }
+.step-card:hover { border-color: #9ab5ff; box-shadow: 0 18px 38px rgba(36,87,230,.12); }
+.step-index { display: grid; width: 38px; height: 30px; place-items: center; border-radius: 99px; color: #314c1b; background: #eaf7bb; }
+.icon-blue { color: #fff; background: #2457e6; }
+.icon-teal { color: #0d5849; background: #c9f1df; }
+.icon-violet { color: #fff; background: #6541c8; }
+.icon-amber { color: #51350a; background: #ffe08b; }
+.section-tools { color: #f6f8ff; background: #111b32; }
+.section-tools h2,.section-tools h3 { color: #fff; }
+.section-tools .eyebrow { color: var(--citron); }
+.section-heading-split > p { color: #b4c0d5; }
+.tool-card { border-color: rgba(255,255,255,.11); background: #192642; box-shadow: 0 8px 20px rgba(0,0,0,.12); }
+.tool-card:hover { border-color: rgba(214,255,86,.48); background: #1e2d4c; box-shadow: 0 18px 36px rgba(0,0,0,.2); }
+.tool-card p { color: #c0cbe0; }
+.tool-tag { color: #d6ff8b; }
+.tool-icon.icon-blue { color: #101a33; background: var(--citron); }
+.tool-icon.icon-teal { color: #0c5043; background: #b9f3d8; }
+.tool-icon.icon-amber { color: #51350a; background: #ffdc81; }
+.tool-icon.icon-violet { color: #fff; background: #7455dd; }
+.day-section { background: #f0f6da; }
+.day-intro h2 { color: #17253b; }
+.day-intro > p:not(.eyebrow) { color: #495a48; }
+.day-list { border-color: rgba(32,55,38,.12); background: rgba(255,255,255,.78); box-shadow: 0 18px 45px rgba(35,60,34,.07); }
+.day-item + .day-item { border-top-color: rgba(32,55,38,.11); }
+.day-number { color: #101a33; background: var(--citron); }
+.day-item:nth-child(2) .day-number { color: #073f35; background: #b8f2d6; }
+.day-item:nth-child(3) .day-number { color: #46300b; background: #ffdf88; }
+.day-item h3 { color: #17253b; }
+.day-item p { color: #5e6b62; }
+.guide-band { background: linear-gradient(115deg,#17295a,#2457e6); }
+.eyebrow-light { color: var(--citron); }
+.plan-featured { border-color: #1b2c50; background: #111b32; box-shadow: 0 22px 48px rgba(17,27,50,.2); }
+.plan-featured h3,.plan-featured .plan-price strong { color: #fff; }
+.plan-featured .plan-label { color: #d6ff8b; }
+.plan-featured .plan-price { border-color: rgba(255,255,255,.16); color: #b6c2d8; }
+.plan-featured .plan-annual { color: #c2cce0; }
+.plan-featured .plan-annual strong { color: var(--citron); }
+.plan-featured li { color: #dce4f1; }
+.plan-featured .plan-link { border-color: rgba(255,255,255,.16); color: var(--citron); }
+.plan-featured::before { color: #101a33; background: var(--citron); }
+.plan-card:hover { box-shadow: 0 18px 42px rgba(17,27,50,.12); }
+.install-section { background: #edf2ff; }
+.install-actions { border-color: #d6e1fa; box-shadow: 0 15px 38px rgba(36,87,230,.08); }
+.faq-list summary:hover { color: #2457e6; }
+
+@media (max-width: 700px) {
+  .hero { padding-top: 36px; }
+  .hero-visual::before { top: -10px; right: -7px; width: 76px; height: 76px; }
+  .hero-photo-wrap { border-color: rgba(255,255,255,.84); }
+  .category-strip span { border-color: rgba(255,255,255,.2); color: #eef3ff; background: rgba(255,255,255,.07); }
+  .tool-card { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-photo,.hero-visual::before { transition: none; }
+}
+.step-icon svg,.tool-icon svg { width: 22px; height: 22px; }
+.step-icon svg { width: 23px; height: 23px; }
