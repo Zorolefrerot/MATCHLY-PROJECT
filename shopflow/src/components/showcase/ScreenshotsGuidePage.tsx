@@ -6,7 +6,7 @@ import {
   Lock,
   Maximize2,
   Package,
-  Play,
+  Images,
   X,
 } from 'lucide-react';
 import { INITIAL_PRODUCTS, SHOPFLOW_APP_LOGO } from '../../data/initialData';
@@ -502,8 +502,8 @@ export const ScreenshotsGuidePage: React.FC<ScreenshotsGuidePageProps> = ({
                     onClick={onSwitchToVideosPage}
                     className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-3 text-xs font-bold text-slate-700 transition hover:border-[#0A4DFF] hover:text-[#0A4DFF]"
                   >
-                    <Play className="h-3.5 w-3.5 fill-current text-[#0A4DFF]" />
-                    <span>Voir aussi en vidéo</span>
+                    <Images className="h-3.5 w-3.5 text-[#0A4DFF]" />
+                    <span>Voir les autres guides visuels</span>
                   </button>
                 </div>
               </RevealOnScroll>

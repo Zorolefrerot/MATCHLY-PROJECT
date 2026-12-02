@@ -183,6 +183,22 @@
       document.addEventListener('click', (event) => {
         if (!(event.target instanceof Element) || !event.target.closest('.header-inner')) closeNavigation();
       });
+      const revealTargets = document.querySelectorAll('.section-heading, .step-card, .tool-card, .day-intro, .day-item, .plan-card, .install-grid, .faq-grid');
+      if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
+        revealTargets.forEach((element, index) => {
+          element.setAttribute('data-scroll-reveal', '');
+          element.style.transitionDelay = `${Math.min(index % 4, 3) * 70}ms`;
+          revealObserver.observe(element);
+        });
+      }
       const year = document.querySelector('#year');
       if (year) year.textContent = new Date().getFullYear();
     </script>

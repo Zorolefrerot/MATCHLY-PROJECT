@@ -9,12 +9,10 @@ import {
   Coins,
   CreditCard,
   Download,
-  Film,
   HelpCircle,
   Home,
   Images,
   Lock,
-  Play,
   ReceiptText,
   ShieldCheck,
   Smartphone,
@@ -153,19 +151,19 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
     },
     {
       id: 'screenshots',
-      label: 'Fonctionnement en Captures',
-      shortLabel: 'Captures',
-      subtitle: 'Les 7 écrans essentiels expliqués pas à pas',
-      badge: '7 écrans',
+      label: 'Guides visuels',
+      shortLabel: 'Guides',
+      subtitle: 'Les écrans essentiels expliqués pas à pas',
+      badge: '8 écrans',
       icon: Images,
     },
     {
       id: 'videos',
-      label: 'Tutoriels animés',
-      shortLabel: 'Tutoriels',
-      subtitle: 'Gestes simulés et explications écrites; aucune transaction réelle',
-      badge: '7 démonstrations',
-      icon: Film,
+      label: 'Guides visuels',
+      shortLabel: 'Guides',
+      subtitle: 'Maquettes statiques inspirées des vrais écrans ShopFlow',
+      badge: '8 écrans',
+      icon: Images,
     },
     {
       id: 'pricing',
@@ -578,7 +576,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
           )}
 
           {/* ===============================================================
-              PAGE 3: DEDICATED MODULE VIDEOS PAGE
+              PAGE 3: STATIC VISUAL GUIDE PAGE
              =============================================================== */}
           {subPage === 'videos' && (
             <Suspense fallback={<div className="mx-auto min-h-[50vh] max-w-6xl px-4 py-12 text-sm text-slate-500" role="status">Chargement des tutoriels…</div>}>

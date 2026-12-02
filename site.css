@@ -516,3 +516,33 @@ h1,h2,h3 { color: #111b32; }
 }
 .step-icon svg,.tool-icon svg { width: 22px; height: 22px; }
 .step-icon svg { width: 23px; height: 23px; }
+
+/* Connected, responsive rhythm: subtle reveal motion and soft transitions between feature areas. */
+.hero-copy { animation: sf-enter-up .72s cubic-bezier(.2,.75,.3,1) both; }
+.hero-visual { animation: sf-enter-up .82s .1s cubic-bezier(.2,.75,.3,1) both; }
+.hero-photo-wrap { animation: sf-image-drift 9s ease-in-out 1.2s infinite; }
+.section, .guide-band, .install-section, .faq-section { position: relative; isolation: isolate; }
+.section::before, .install-section::before, .faq-section::before {
+  position: absolute; z-index: -1; top: 0; right: 0; left: 0; height: 70px;
+  background: linear-gradient(180deg, rgba(28,60,123,.035), transparent); content: ''; pointer-events: none;
+}
+.section-tools::before { background: linear-gradient(180deg, rgba(255,255,255,.055), transparent); }
+.day-section::before { background: linear-gradient(180deg, rgba(31,65,25,.05), transparent); }
+.guide-band { overflow: hidden; }
+.guide-band::after {
+  position:absolute; top:-110px; right:-65px; width:320px; height:320px; border:1px solid rgba(214,255,86,.17); border-radius:50%;
+  box-shadow:0 0 0 34px rgba(214,255,86,.025),0 0 0 72px rgba(214,255,86,.02); content:''; pointer-events:none;
+}
+.step-card,.tool-card,.day-item,.plan-card,.install-actions { will-change: transform, opacity; }
+[data-scroll-reveal] { opacity: 0; transform: translateY(20px); transition: opacity .65s ease, transform .65s cubic-bezier(.2,.75,.3,1); }
+[data-scroll-reveal].is-visible { opacity: 1; transform: translateY(0); }
+.step-card:hover,.tool-card:hover,.plan-card:hover { transform: translateY(-5px) scale(1.01); }
+.day-item { transition: background-color .2s ease, padding .2s ease; }
+.day-item:hover { padding-left: 28px; background: rgba(255,255,255,.72); }
+@keyframes sf-enter-up { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+@keyframes sf-image-drift { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy,.hero-visual,.hero-photo-wrap { animation:none; }
+  [data-scroll-reveal] { opacity:1; transform:none; transition:none; }
+  .step-card:hover,.tool-card:hover,.plan-card:hover,.day-item:hover { transform:none; }
+}
