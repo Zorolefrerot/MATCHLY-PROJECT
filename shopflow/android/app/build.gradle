@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+def releaseStoreFile = System.getenv('SHOPFLOW_ANDROID_KEYSTORE_PATH')
+def releaseStorePassword = System.getenv('SHOPFLOW_ANDROID_STORE_PASSWORD')
+def releaseKeyAlias = System.getenv('SHOPFLOW_ANDROID_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('SHOPFLOW_ANDROID_KEY_PASSWORD')
+def releaseSigningValues = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+def releaseSigningConfigured = releaseSigningValues.every { value -> value != null && !value.trim().isEmpty() }
+def hasPartialReleaseSigning = releaseSigningValues.any { value -> value != null && !value.trim().isEmpty() } && !releaseSigningConfigured
+
+if (hasPartialReleaseSigning) {
+    throw new GradleException('Android release signing is incomplete. Set all four SHOPFLOW_ANDROID_* signing variables.')
+}
+
 android {
     namespace = "cd.shopflow.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -23,6 +35,14 @@ android {
             keyAlias "shopflow-test"
             keyPassword "shopflow-test-only"
         }
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
@@ -33,6 +53,17 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name in ['assembleRelease', 'bundleRelease', 'packageRelease', 'signReleaseBundle'] && !releaseSigningConfigured) {
+        task.doFirst {
+            throw new GradleException('Refusing to build an unsigned production artifact. Configure SHOPFLOW_ANDROID_KEYSTORE_PATH, SHOPFLOW_ANDROID_STORE_PASSWORD, SHOPFLOW_ANDROID_KEY_ALIAS and SHOPFLOW_ANDROID_KEY_PASSWORD.')
         }
     }
 }

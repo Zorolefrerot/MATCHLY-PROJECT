@@ -4,9 +4,9 @@ Mise à jour : 6 novembre 2026. Ce document distingue les fonctions de démonstr
 
 ## État constaté
 
-- Le catalogue public et ses photos utilisent le projet Supabase existant. Le contrôle Render `/api/health` a récemment confirmé la base et le stockage d’images prêts.
+- Le catalogue public et ses photos utilisent le projet Supabase existant. Le contrôle en lecture seule effectué sur le projet a confirmé les services Auth, base, REST et Storage en état sain; l’instance Render de production doit encore être contrôlée après son prochain déploiement.
 - Supabase Auth est utilisé par l’application. L’URL de site et les redirections sont réglées pour `https://shopflow-drc.onrender.com` et `/app/`. L’inscription publique proposée est sociale uniquement : Google, GitHub ou Facebook; ces fournisseurs attendent encore leurs identifiants OAuth. Le formulaire e-mail/mot de passe d’inscription a été retiré; la connexion e-mail reste pour les comptes existants.
-- Trois migrations Supabase créent le socle multi-boutique RLS, le bucket privé par boutique et l’import non-écrasant. Le catalogue public reste séparé. Voir `supabase/20261026_shop_accounts.sql`, `supabase/20261026_shop_import_assets.sql` et `docs/supabase-auth-setup.md`.
+- Le socle Supabase comporte six migrations appliquées pour les comptes multi-boutiques, RLS, l’import non-écrasant, la synchronisation continue, Realtime et les notifications. Le catalogue public reste séparé. Voir les migrations de `supabase/` et `docs/supabase-auth-setup.md`.
 - Les écrans d’inscription/connexion appellent Supabase et gèrent la session, les boutons OAuth, la création/sélection de boutiques et la récupération des comptes existants. Google et GitHub sont confirmés opérationnels. Facebook reste désactivé pour le moment.
 - L’import local avec aperçu et sauvegarde conservée est en place. La synchronisation continue des instantanés Supabase est confirmée; la copie locale demeure pour l’accès hors ligne et l’export/restauration.
 - Le mode test sans échéance ni paiement obligatoire est présent dans l’interface. Il ne déclare aucun paiement et ne modifie pas les états de compte ou les données existantes. Aucune migration Supabase n’est exécutée pour ce déploiement.
@@ -42,7 +42,7 @@ Choisir un prestataire réellement disponible pour l’entreprise en RDC et ses 
 
 ### 7. Préparer conformité et exploitation
 
-Rédiger et publier les conditions d’utilisation, politique de confidentialité, politique de conservation/suppression des données et coordonnées de support. Définir sauvegardes/restauration, journalisation sans secrets, alertes d’incident et procédure de support. Confirmer les obligations applicables au pays et au prestataire de paiement avant encaissement.
+Une première version des conditions d’utilisation et de la politique de confidentialité est publiée sous `/conditions/` et `/confidentialite/`, avec le contact de support. L’identité légale de l’éditeur, l’adresse, le droit applicable, les durées précises de conservation et la procédure formelle de suppression restent à confirmer par l’exploitant et à faire relire localement. Confirmer les obligations applicables au pays avant toute diffusion commerciale. La procédure de restauration et la vérification des sauvegardes fournisseurs doivent encore être exercées.
 
 ### 8. Faire une recette de sécurité et d’usage
 
@@ -50,7 +50,7 @@ Tester isolation des boutiques et rôles, inscription/confirmation/récupératio
 
 ### 9. Publier les versions de production
 
-Après validation, configurer des projets/env séparés pour test et production, secrets de production, domaine HTTPS et supervision. Android nécessite un package de production distinct, une clé de signature de production sauvegardée en sécurité, versionnement et APK/AAB de release. iPhone reste la PWA Safari tant qu’une IPA signée n’est pas volontairement préparée. Le site public doit pointer uniquement vers les services de production validés.
+Les workflows manuels Android, Windows et iOS App Store préparent désormais des candidats signés lorsque les secrets officiels sont fournis; ils ne publient pas automatiquement sur les boutiques d’applications. Les workflows de test existants restent séparés. Il reste à créer et sauvegarder les certificats de production, configurer les secrets publics de build, augmenter le versionCode/versioning pour la première sortie, lancer et vérifier chaque candidat signé, puis faire la recette physique. La PWA Safari reste accessible; une fiche App Store Connect, les captures/textes et la validation Apple sont à préparer par le propriétaire du compte. Le site public ne doit utiliser que les services de production validés.
 
 ## Décisions validées par le propriétaire
 

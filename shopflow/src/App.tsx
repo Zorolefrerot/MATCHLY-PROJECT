@@ -2025,6 +2025,10 @@ export function App() {
                   </div>
                   <a href="mailto:shopflowrdc@gmail.com?subject=Assistance%20ShopFlow" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0A4DFF] px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-700" aria-label="Contacter l’assistance ShopFlow par e-mail">shopflowrdc@gmail.com</a>
                 </aside>
+                <nav aria-label="Informations sur ShopFlow" className="flex flex-wrap gap-4 text-xs font-bold text-slate-600">
+                  <a className="hover:text-blue-700 hover:underline" href="https://shopflow-drc.onrender.com/confidentialite/" target="_blank" rel="noreferrer">Politique de confidentialité</a>
+                  <a className="hover:text-blue-700 hover:underline" href="https://shopflow-drc.onrender.com/conditions/" target="_blank" rel="noreferrer">Conditions d’utilisation</a>
+                </nav>
                 <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
                   <button type="button" onClick={() => { setScreenMode('landing'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
                     <ExternalLink className="h-4 w-4" /> {moreCopy.site}

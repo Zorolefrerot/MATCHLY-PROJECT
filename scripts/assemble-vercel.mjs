@@ -24,6 +24,8 @@ await Promise.all([
   cp(resolve(root, 'site.css'), resolve(output, 'site.css')),
   cp(resolve(root, 'motion'), resolve(output, 'motion'), { recursive: true }),
   cp(resolve(root, 'tutoriels'), resolve(output, 'tutoriels'), { recursive: true }),
+  cp(resolve(root, 'confidentialite'), resolve(output, 'confidentialite'), { recursive: true }),
+  cp(resolve(root, 'conditions'), resolve(output, 'conditions'), { recursive: true }),
   cp(resolve(root, 'shopflow/public/landing-hero-merchant.jpg'), resolve(assets, 'shopflow-hero.jpg')),
   cp(resolve(root, 'shopflow/public/shopflow-logo.png'), resolve(assets, 'shopflow-logo.png')),
   cp(resolve(root, 'shopflow/native-assets/shopflow-icon.png'), resolve(assets, 'shopflow-icon.png')),

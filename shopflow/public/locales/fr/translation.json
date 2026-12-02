@@ -954,5 +954,17 @@
   "push.unsupported": "Notifications push indisponibles ici. Sur iPhone/iPad, installe ShopFlow sur l’écran d’accueil.",
   "push.permissionDenied": "Autorisation refusée. Active les notifications dans les réglages du navigateur.",
   "push.setupFailed": "La configuration des notifications a échoué. Réessaie plus tard.",
-  "push.tryAgain": "Connexion indisponible. Réessaie lorsque Internet sera accessible."
+  "push.tryAgain": "Connexion indisponible. Réessaie lorsque Internet sera accessible.",
+  "Un problème ou une question ?": "Un problème ou une question ?",
+  "Contactez l’équipe ShopFlow par e-mail.": "Contactez l’équipe ShopFlow par e-mail.",
+  "Contacter l’assistance ShopFlow par e-mail": "Contacter l’assistance ShopFlow par e-mail",
+  "shopflowrdc@gmail.com": "shopflowrdc@gmail.com",
+  "Informations sur ShopFlow": "Informations sur ShopFlow",
+  "Politique de confidentialité": "Politique de confidentialité",
+  "Conditions d’utilisation": "Conditions d’utilisation",
+  "Voir les autres guides visuels": "Voir les autres guides visuels",
+  "GUIDES VISUELS SHOPFLOW": "GUIDES VISUELS SHOPFLOW",
+  "Les parcours de l’application, écran par écran.": "Les parcours de l’application, écran par écran.",
+  "Ces maquettes statiques reprennent les intitulés et les parcours présents dans ShopFlow. Les données sont fictives : aucune vente, modification de stock, avance, sauvegarde, paiement ou demande WhatsApp n’est exécuté.": "Ces maquettes statiques reprennent les intitulés et les parcours présents dans ShopFlow. Les données sont fictives : aucune vente, modification de stock, avance, sauvegarde, paiement ou demande WhatsApp n’est exécuté.",
+  "Maquette illustrative fondée sur l’interface ShopFlow. Les actions affichées ne sont pas interactives et les exemples ne modifient aucune donnée.": "Maquette illustrative fondée sur l’interface ShopFlow. Les actions affichées ne sont pas interactives et les exemples ne modifient aucune donnée."
 }

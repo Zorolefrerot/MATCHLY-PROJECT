@@ -1,0 +1,73 @@
+name: ShopFlow Windows production candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-signed-installer:
+    name: Build and verify signed Windows installer
+    runs-on: windows-2022
+    env:
+      WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+      WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Verify signing certificate and public application configuration
+        shell: pwsh
+        run: |
+          $missing = @()
+          foreach ($name in @('WINDOWS_SIGNING_PFX_BASE64', 'WINDOWS_SIGNING_PASSWORD', 'VITE_SUPABASE_PUBLISHABLE_KEY')) {
+            if ([string]::IsNullOrWhiteSpace((Get-Item "Env:$name" -ErrorAction SilentlyContinue).Value)) { $missing += $name }
+          }
+          if ($env:VITE_SUPABASE_PUBLISHABLE_KEY -like '*REPLACE_WITH*') { $missing += 'VITE_SUPABASE_PUBLISHABLE_KEY (placeholder)' }
+          if ($missing.Count -gt 0) { throw "Missing required GitHub secrets/variables: $($missing -join ', ')" }
+          $certificatePath = Join-Path $env:RUNNER_TEMP 'shopflow-production.pfx'
+          [IO.File]::WriteAllBytes($certificatePath, [Convert]::FromBase64String($env:WINDOWS_SIGNING_PFX_BASE64))
+          "CSC_LINK=$certificatePath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CSC_KEY_PASSWORD=$env:WINDOWS_SIGNING_PASSWORD" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          'VITE_SUPABASE_URL=https://sgiyuxpzqyyquvvznomn.supabase.co' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          'VITE_SUPABASE_AUTH_REDIRECT_URL=https://shopflow-drc.onrender.com/app/' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          'VITE_SHOPFLOW_GOOGLE_OAUTH_ENABLED=true' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          'VITE_SHOPFLOW_GITHUB_OAUTH_ENABLED=true' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          'VITE_SHOPFLOW_FACEBOOK_OAUTH_ENABLED=false' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install desktop packaging dependencies
+        run: npm ci --prefix desktop
+
+      - name: Package signed Windows installer
+        run: npm --prefix desktop run build:windows
+
+      - name: Verify Authenticode signature and installer
+        shell: pwsh
+        run: |
+          $installer = Get-Item 'desktop/release/ShopFlow-Windows.exe'
+          if ($installer.Length -lt 1MB) { throw "Installer is unexpectedly small: $($installer.Length) bytes" }
+          $signature = Get-AuthenticodeSignature $installer.FullName
+          if ($signature.Status -ne 'Valid') { throw "Windows installer signature is not valid: $($signature.Status)" }
+          Get-FileHash $installer.FullName -Algorithm SHA256 | Format-List
+
+      - name: Upload signed installer candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShopFlow-Windows-Release-Candidate
+          path: desktop/release/ShopFlow-Windows.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove signing material
+        if: always()
+        shell: pwsh
+        run: Remove-Item (Join-Path $env:RUNNER_TEMP 'shopflow-production.pfx') -Force -ErrorAction SilentlyContinue

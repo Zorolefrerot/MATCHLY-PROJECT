@@ -149,6 +149,8 @@ h1 span { color: var(--blue); }
 .support-contact:hover { text-decoration: underline; text-underline-offset: 3px; }
 .back-top { margin-left: auto; color: #586781; font-size: 11px; font-weight: 700; }
 .footer-bottom { display: flex; justify-content: space-between; gap: 15px; padding-top: 17px; border-top: 1px solid #e5eaf1; color: #8a96a8; font-size: 10px; }
+.footer-bottom a { color: #637189; font-weight: 700; }
+.footer-bottom a:hover { color: #2457e6; text-decoration: underline; }
 
 @media (max-width: 900px) {
   .main-nav { gap: 15px; font-size: 12px; }
@@ -547,4 +549,24 @@ h1,h2,h3 { color: #111b32; }
   .hero-copy,.hero-visual,.hero-photo-wrap { animation:none; }
   [data-scroll-reveal] { opacity:1; transform:none; transition:none; }
   .step-card:hover,.tool-card:hover,.plan-card:hover,.day-item:hover { transform:none; }
+}
+
+/* Plain-language legal pages. */
+.legal-page { background: #f7f9fc; }
+.legal-back { color: #586781; font-size: 12px; font-weight: 750; }
+.legal-main { max-width: 850px; padding-top: clamp(42px, 7vw, 82px); padding-bottom: 72px; }
+.legal-main h1 { max-width: 800px; margin: 0 0 14px; color: #111b32; font-size: clamp(38px, 6vw, 58px); line-height: 1.06; }
+.legal-lead { max-width: 720px; color: #586780; font-size: 16px; line-height: 1.75; }
+.legal-date { margin: 18px 0 30px; color: #7b879a; font-size: 12px; font-weight: 700; }
+.legal-main section { margin: 16px 0; padding: 22px 24px; border: 1px solid #e5eaf1; border-radius: 18px; background: #fff; }
+.legal-main h2 { margin: 0 0 10px; font-size: 18px; letter-spacing: -.03em; }
+.legal-main p,.legal-main li { color: #526079; font-size: 14px; line-height: 1.8; }
+.legal-main p:last-child { margin-bottom: 0; }
+.legal-main ul { display: grid; gap: 8px; padding-left: 21px; }
+.legal-main a { color: #1749c8; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+.legal-callout { margin-top: 22px; padding: 16px 18px; border: 1px solid #f0d8a6; border-radius: 14px; color: #5a4725; background: #fff8e8; font-size: 13px; line-height: 1.7; }
+.legal-page .footer-main { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .legal-main section { padding: 18px; }
+  .legal-main p,.legal-main li { font-size: 13px; }
 }
