@@ -9,7 +9,7 @@ Ce document suit la préparation technique, la conformité et les essais. Il ne 
 - Le projet Supabase ShopFlow répondait comme sain pour Auth, base, REST et Storage lors du contrôle de préparation.
 - La vérification en lecture seule des tables `shopflow_*` a confirmé RLS activé sur les tables de compte, boutique, enregistrements, catalogue et notifications. Les politiques métier observées sont destinées au rôle `authenticated` et filtrent par propriétaire ou appartenance à la boutique. Cela ne remplace pas un essai d’accès avec deux comptes réels.
 - Les migrations présentes dans Supabase correspondent au socle local, à l’import, à la synchronisation, aux notifications et aux règles de compte. La migration d’accès de test non appliquée ne figure pas dans l’historique en production.
-- Les pages de confidentialité et conditions sont publiées sur `/confidentialite/` et `/conditions/`; elles décrivent l’état observé du service et les limites connues.
+- Les pages de confidentialité et conditions sont préparées pour `/confidentialite/` et `/conditions/`; leur déploiement public reste à vérifier. Elles décrivent l’état observé du service et les limites connues.
 
 ## Préparation des binaires
 
@@ -34,6 +34,8 @@ L’accès web installable depuis Safari reste la voie disponible sans distribut
 - Après chaque publication Render, ouvrir `GET /api/health` et confirmer `ok`, `catalogConfigured`, `catalogDatabaseReady` et `catalogImagesReady`; vérifier aussi que le commit déployé correspond au commit attendu.
 - Configurer et tester un SMTP transactionnel vérifié avant de promettre une récupération fiable des anciens comptes e-mail. La configuration Auth consultée n’indiquait pas de serveur SMTP personnalisé.
 - Avec deux comptes de test distincts, tester qu’un compte ne lit/modifie ni une autre boutique ni ses fichiers; tester également rôles, déconnexion, reconnexion, création/sélection de boutique et OAuth Google/GitHub.
+- Auditer les fonctions ShopFlow `SECURITY DEFINER`, leurs vérifications d’autorisation et leur `search_path`; confirmer le chemin d’accès à `shopflow_catalogs`, qui a RLS activé mais aucune politique directement listée lors du contrôle.
+- Examiner les alertes de sécurité des dépendances et corriger ou accepter explicitement les risques avant diffusion.
 - Tester l’import non-écrasant, la synchronisation simultanée sur deux appareils, la perte puis le retour du réseau, l’export et la restauration complète d’une sauvegarde (données et photos).
 - Vérifier la configuration des sauvegardes Supabase, leur rétention et une procédure de restauration hors production; aucune répétition de restauration n’est attestée par le dépôt.
 - Tester les demandes de catalogue et le partage WhatsApp avec de vraies versions de WhatsApp, sans créer de ventes involontaires.

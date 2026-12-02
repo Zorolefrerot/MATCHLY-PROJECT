@@ -42,7 +42,7 @@ Choisir un prestataire réellement disponible pour l’entreprise en RDC et ses 
 
 ### 7. Préparer conformité et exploitation
 
-Une première version des conditions d’utilisation et de la politique de confidentialité est publiée sous `/conditions/` et `/confidentialite/`, avec le contact de support. L’identité légale de l’éditeur, l’adresse, le droit applicable, les durées précises de conservation et la procédure formelle de suppression restent à confirmer par l’exploitant et à faire relire localement. Confirmer les obligations applicables au pays avant toute diffusion commerciale. La procédure de restauration et la vérification des sauvegardes fournisseurs doivent encore être exercées.
+Une première version des conditions d’utilisation et de la politique de confidentialité est préparée pour `/conditions/` et `/confidentialite/`, avec le contact de support ; leur déploiement public reste à vérifier. L’identité légale de l’éditeur, l’adresse, le droit applicable, les durées précises de conservation et la procédure formelle de suppression restent à confirmer par l’exploitant et à faire relire localement. Confirmer les obligations applicables au pays avant toute diffusion commerciale. La procédure de restauration et la vérification des sauvegardes fournisseurs doivent encore être exercées.
 
 ### 8. Faire une recette de sécurité et d’usage
 
