@@ -5,6 +5,16 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/lettre",
+      "destination": "/invitation/",
+      "permanent": false
+    },
+    {
+      "source": "/invitation",
+      "destination": "/invitation/",
+      "permanent": false
+    },
+    {
       "source": "/app",
       "destination": "/app/",
       "permanent": true
@@ -14,15 +24,27 @@
     {
       "source": "/app/sw.js",
       "headers": [
-        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" },
-        { "key": "Service-Worker-Allowed", "value": "/app/" }
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/app/"
+        }
       ]
     },
     {
       "source": "/downloads/ShopFlow-Android.apk",
       "headers": [
-        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
-        { "key": "Content-Disposition", "value": "attachment; filename=ShopFlow-Android.apk" }
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=ShopFlow-Android.apk"
+        }
       ]
     }
   ]
