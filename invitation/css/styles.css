@@ -978,6 +978,16 @@ body.has-pointer .cursor-glow {
   opacity: 0;
 }
 
+/* Téléphone (portrait) : on dimensionne la carte de lettre par rapport à une
+   hauteur de repli, pour garantir que les boutons restent visibles même si
+   `svh` est inconnu ou mal évalué par le navigateur. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .letter-sheet {
+    max-height: max(276px, min(78svh, 100vh - 330px));
+  }
+}
+
+
 /* Feuille de lettre */
 .letter-sheet {
   position: relative;
@@ -1964,13 +1974,6 @@ body.has-pointer .cursor-glow {
   }
 }
 
-/* Téléphones en colonne : carte de lettre un peu plus haute, réponse sûre */
-@media (max-width: 560px) and (orientation: portrait) {
-  .letter-sheet {
-    max-height: calc(100svh - var(--safe-top) - var(--safe-bottom) - 210px);
-    min-height: 296px;
-  }
-}
 
 /* Portables / petits écrans : célébration compacte sans défilement inutile */
 @media (max-height: 820px) and (min-width: 561px) {
