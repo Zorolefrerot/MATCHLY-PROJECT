@@ -1,0 +1,3 @@
+# Page autonome (CSS/JS/polices/emojis/audio inlinés) : ne pas traiter comme du texte
+invitation-public/index.html -text -diff linguist-generated
+dist/** linguist-vendored

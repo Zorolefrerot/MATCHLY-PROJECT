@@ -8,6 +8,7 @@
     "start": "node server.mjs",
     "test:api": "node --test tests/*.test.mjs",
     "build:invitation": "node scripts/assemble-invitation.mjs",
-    "test:invitation": "node --test tests/invitation.test.mjs"
+    "test:invitation": "node --test tests/invitation.test.mjs",
+    "build:invitation-standalone": "node scripts/build-invitation-standalone.mjs"
   }
 }
