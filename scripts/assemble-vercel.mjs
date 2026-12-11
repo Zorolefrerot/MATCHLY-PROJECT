@@ -19,6 +19,7 @@ await Promise.all([
   cp(resolve(root, 'index.html'), resolve(output, 'index.html')),
   cp(resolve(root, 'site.css'), resolve(output, 'site.css')),
   cp(resolve(root, 'motion'), resolve(output, 'motion'), { recursive: true }),
+  cp(resolve(root, 'invitation'), resolve(output, 'invitation'), { recursive: true }),
   cp(resolve(root, 'tutoriels'), resolve(output, 'tutoriels'), { recursive: true }),
   cp(resolve(root, 'shopflow/public/landing-hero-merchant.jpg'), resolve(assets, 'shopflow-hero.jpg')),
   cp(resolve(root, 'shopflow/public/shopflow-logo.png'), resolve(assets, 'shopflow-logo.png')),
@@ -40,4 +41,4 @@ try {
   console.warn(`Android APK not bundled in this local build: ${error.message}`);
 }
 
-console.log('Render/Vercel output ready: showcase at /, motion film at /motion/, tutorials at /tutoriels/, full PWA at /app/, APK download at /downloads/ShopFlow-Android.apk.');
+console.log('Render/Vercel output ready: showcase at /, invitation at /invitation/, motion film at /motion/, tutorials at /tutoriels/, full PWA at /app/, APK download at /downloads/ShopFlow-Android.apk.');

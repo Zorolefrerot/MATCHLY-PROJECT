@@ -270,11 +270,11 @@
   function openEnvelope() {
     state.opening = true;
 
-    // Petite volée d'étincelles au-dessus du sceau
+    // Petite volée d'étincelles à l'instant où le sceau se détache
     const rect = envelope.getBoundingClientRect();
-    later(reduceMotion.matches ? 120 : 460, () => {
+    later(reduceMotion.matches ? 120 : 220, () => {
       if (INV.effects && INV.effects.sparkleAt) {
-        INV.effects.sparkleAt(rect.left + rect.width / 2, rect.top + rect.height * 0.52);
+        INV.effects.sparkleAt(rect.left + rect.width / 2, rect.top + rect.height * 0.5, 34);
       }
     });
 
@@ -294,6 +294,8 @@
     later(reduceMotion.matches ? 700 : 1350, () => {
       document.dispatchEvent(new CustomEvent("invitation:letter-shown"));
       state.letterShown = true;
+      const slot = document.querySelector(".no-slot");
+      if (slot) slot.classList.add("is-ready");
     });
 
     later(reduceMotion.matches ? 800 : 1700, () => {
@@ -302,6 +304,8 @@
 
     later(reduceMotion.matches ? 1000 : 2300, () => {
       revealLetterInteractions();
+      const slot = document.querySelector(".no-slot");
+      if (slot) slot.classList.add("is-ready");
     });
 
     // petite note : on baisse légèrement le volume pour la lecture
@@ -339,6 +343,18 @@
       updateScrollCue();
     };
     letterScroll.addEventListener("scroll", updateScrollCue, { passive: true });
+    // indice : au premier passage sur le message, on fait respirer la zone de réponse
+    letterScroll.addEventListener(
+      "pointerdown",
+      () => {
+        const actions = document.getElementById("letter-actions");
+        if (!actions || actions.dataset.cued) return;
+        actions.dataset.cued = "1";
+        actions.classList.add("is-cued");
+        setTimeout(() => actions.classList.remove("is-cued"), 1600);
+      },
+      { passive: true }
+    );
     window.addEventListener("resize", check, { passive: true });
     if ("ResizeObserver" in window) {
       const ro = new ResizeObserver(check);

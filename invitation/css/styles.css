@@ -1141,6 +1141,7 @@ body.has-pointer .cursor-glow {
   position: relative;
   z-index: 4;
   pointer-events: none;
+  visibility: hidden;
   margin-top: clamp(14px, 2.6vh, 22px);
   padding-top: clamp(12px, 2vh, 18px);
   border-top: 1px solid rgba(233, 172, 165, 0.32);
@@ -1154,6 +1155,7 @@ body.has-pointer .cursor-glow {
   opacity: 1;
   transform: none;
   pointer-events: auto;
+  visibility: visible;
 }
 .letter-actions__row {
   display: flex;
@@ -1178,6 +1180,18 @@ body.has-pointer .cursor-glow {
   transition: color 0.4s ease;
 }
 
+.letter-actions.is-cued .letter-actions__row {
+  animation: cue-breathe 1.5s var(--ease-soft);
+}
+@keyframes cue-breathe {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.045); }
+  70% { transform: scale(0.995); }
+}
+.letter-actions.is-cued .letter-actions__whisper {
+  color: var(--rose-deep);
+}
+
 .btn--yes.is-inviting {
   animation: yes-invite 1.4s var(--ease-spring) 2;
 }
@@ -1197,6 +1211,11 @@ body.has-pointer .cursor-glow {
   visibility: hidden;
   pointer-events: none;
   flex: 0 0 auto;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.no-slot.is-ready {
+  opacity: 1;
 }
 .letter-actions__row.is-fleeing .no-slot {
   visibility: visible;
@@ -1363,7 +1382,13 @@ body.has-pointer .cursor-glow {
   animation: none;
 }
 .runaway-no.is-running {
-  transition: transform 0.52s var(--ease-out), box-shadow 0.4s ease;
+  transition: transform 0.52s var(--ease-out), box-shadow 0.4s ease, opacity 0.5s ease;
+}
+.runaway-no {
+  opacity: 0;
+}
+.runaway-no.is-visible {
+  opacity: 1;
 }
 .runaway-no.is-nudged {
   animation: no-wiggle 0.5s var(--ease-spring);
@@ -1394,6 +1419,7 @@ body.has-pointer .cursor-glow {
   left: 0;
   top: 0;
   z-index: 62;
+  width: max-content;
   max-width: min(256px, 74vw);
   display: flex;
   align-items: center;
@@ -1433,6 +1459,10 @@ body.has-pointer .cursor-glow {
 }
 
 @media (max-width: 560px) {
+  .btn .emoji,
+  .runaway-no .emoji {
+    flex: 0 0 auto;
+  }
   .runaway-no {
     font-size: 0.92rem;
     padding: 0.8em 1.2em;
@@ -1652,6 +1682,17 @@ body.has-pointer .cursor-glow {
 .replay:hover {
   color: var(--berry);
   background: rgba(255, 255, 255, 0.6);
+}
+.replay__icon {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.35em;
+  vertical-align: -0.1em;
+  display: inline-block;
+}
+.btn__icon use,
+.btn__icon {
+  stroke: none;
 }
 
 /* Apparition séquencée de la célébration */
@@ -2299,6 +2340,11 @@ body.has-pointer .cursor-glow {
   }
   .celebrate__emoji {
     margin-top: -0.1em;
+    font-size: 1.5rem;
+  }
+  .emoji--celebrate {
+    width: 1.15em;
+    height: 1.15em;
   }
   .celebrate__lede {
     grid-column: 1;

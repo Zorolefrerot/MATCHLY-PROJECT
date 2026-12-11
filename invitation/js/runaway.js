@@ -61,6 +61,7 @@
     pointer: { x: -999, y: -999 },
     hops: 0,
     msgIndex: 0,
+    engaged: false,
     lastMove: 0,
     lastDodgeAt: 0,
     lastProximityCheck: 0,
@@ -249,6 +250,7 @@
     if (!dest) return false;
 
     S.hops++;
+    S.engaged = true;
     S.x = dest.x;
     S.y = dest.y;
     S.lastMove = performance.now();
@@ -264,7 +266,7 @@
       showTease(S.msgIndex + 1, dest.x + S.w / 2, dest.y + S.h / 2);
     }
     S.msgIndex++;
-    renderMessage(S.msgIndex, whisper);
+    if (S.engaged) renderMessage(S.msgIndex, whisper);
   }
 
   function showTease(index, cx, cy) {
@@ -475,6 +477,7 @@
     place();
 
     S.active = true;
+    after(260, () => S.el && S.el.classList.add("is-visible"));
 
     window.addEventListener("pointermove", onPointerMoveWindow, { passive: true });
     window.addEventListener("touchmove", onTouchMoveWindow, { passive: true });

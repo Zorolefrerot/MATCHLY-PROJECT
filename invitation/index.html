@@ -260,17 +260,11 @@
 
           <div class="celebrate__cta">
             <button class="btn btn--soft" id="calendar-btn" type="button">
-              <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3.5" y="5.5" width="17" height="15" rx="4" />
-                <path d="M3.5 10.2h17M8.2 3.6v3.4M15.8 3.6v3.4M12 13v4.6M9.7 15.3h4.6" />
-              </svg>
+              <svg class="btn__icon" aria-hidden="true"><use href="#ic-calendar" /></svg>
               Ajouter à mon agenda
             </button>
             <a class="btn btn--ghost" id="maps-btn" href="#" target="_blank" rel="noopener noreferrer">
-              <svg class="btn__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 21.2s6.4-5.4 6.4-10.4a6.4 6.4 0 0 0-12.8 0C5.6 15.8 12 21.2 12 21.2z" />
-                <circle cx="12" cy="10.5" r="2.4" />
-              </svg>
+              <svg class="btn__icon" aria-hidden="true"><use href="#ic-pin" /></svg>
               Voir le lieu
             </a>
           </div>
@@ -278,7 +272,7 @@
           <p class="celebrate__sign">Fait avec <img class="emoji emoji--sign" src="assets/emoji/2764.svg" alt="" draggable="false" />, uniquement pour toi</p>
 
           <button class="replay" id="replay-btn" type="button">
-            <span aria-hidden="true">↺</span> Revoir la lettre
+            <svg class="replay__icon" aria-hidden="true"><use href="#ic-replay" /></svg> Revoir la lettre
           </button>
         </div>
       </section>
@@ -322,8 +316,34 @@
 
     <audio id="music-audio" src="assets/audio/love-theme.mp3" loop preload="metadata"></audio>
 
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="ic-envelope" viewBox="0 0 24 24">
+        <rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path d="M3.4 6.6 12 13l8.6-6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-calendar" viewBox="0 0 24 24">
+        <rect x="3.5" y="5.5" width="17" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        <path d="M3.5 10.2h17M8.2 3.6v3.4M15.8 3.6v3.4M12 13v4.6M9.7 15.3h4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-pin" viewBox="0 0 24 24">
+        <path d="M12 21.2s6.4-5.4 6.4-10.4a6.4 6.4 0 0 0-12.8 0C5.6 15.8 12 21.2 12 21.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+        <circle cx="12" cy="10.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7" />
+      </symbol>
+      <symbol id="ic-dots" viewBox="0 0 24 24">
+        <circle cx="5" cy="12" r="1.6" fill="currentColor" />
+        <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+        <circle cx="19" cy="12" r="1.6" fill="currentColor" />
+      </symbol>
+      <symbol id="ic-replay" viewBox="0 0 24 24">
+        <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5V9H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="ic-heart" viewBox="0 0 24 24">
+        <path d="M12 20.6c-1.1-.7-8.4-5.3-8.4-10.8 0-2.9 2.2-5.1 4.9-5.1 1.6 0 3 .8 3.5 2.1.5-1.3 1.9-2.1 3.5-2.1 2.7 0 4.9 2.2 4.9 5.1 0 5.5-7.3 10.1-8.4 10.8z" fill="currentColor" />
+      </symbol>
+    </svg>
+
     <noscript>
-      <div class="noscript">Ce petit message a besoin de JavaScript pour s'ouvrir… Active-le, puis recharge la page. ❤️</div>
+      <div class="noscript">Ce petit message a besoin de JavaScript pour s'ouvrir… Active-le, puis recharge la page.</div>
     </noscript>
 
     <script src="config.js" defer></script>
