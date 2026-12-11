@@ -6,3 +6,6 @@
 /shopflow/.env.*
 !/shopflow/.env.example
 *.tsbuildinfo
+
+# Généré par npm run build:invitation-standalone (fichier de test à partager)
+/invitation-public/
