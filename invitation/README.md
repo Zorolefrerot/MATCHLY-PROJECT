@@ -57,8 +57,33 @@ le 11 janvier suivant, et le fichier agenda est généré avec la bonne année.
 
 ## Mise en ligne
 
+### Déjà en ligne (test sur téléphone)
+
+| Adresse | Usage |
+| --- | --- |
+| **https://shopflow-rdc-test.vercel.app/lettre** | adresse courte, idéale à dicter/taper sur téléphone |
+| https://shopflow-rdc-test.vercel.app/invitation/ | adresse complète |
+
+Le déploiement Vercel est automatique à chaque fusion sur `main`.
+
+### Version en un seul fichier (à envoyer tel quel)
+
+```bash
+npm run build:invitation-standalone          # dist/invitation-standalone.html (~2,4 Mo, audio inclus)
+npm run build:invitation-standalone -- --no-audio   # ~470 Ko, audio à part
+```
+
+Cette page unique contient **tout en interne** (CSS, polices, emojis, scripts,
+musique) : elle s'ouvre par double-clic en local, se partage par WhatsApp ou
+s'héberge n'importe où, sans problème de type MIME ni de CORS.
+
+### Hébergement de votre choix
+
 Le dossier est 100 % statique : glissez `invitation/` (ou `dist/invitation/`)
 sur Netlify Drop, Vercel, Render, GitHub Pages, ou n'importe quel hébergement.
+
+> ⚠️ Les proxys de type jsDelivr / statically.io renvoient le HTML en texte brut :
+> ils ne conviennent pas comme page d'entrée, seulement pour les assets.
 
 Pour que l'aperçu de partage (WhatsApp, iMessage…) affiche la jolie carte,
 publiez le site en HTTPS et vérifiez que `assets/og-preview.jpg` est accessible.
