@@ -176,3 +176,37 @@ test("aucune ressource externe n'est chargée à l'exécution", () => {
   assert.ok(!html.includes('fonts.googleapis.com'), 'les polices doivent être locales');
   assert.ok(!html.includes('cdn.jsdelivr.net'), 'aucun CDN ne doit être requis');
 });
+
+/* ----------------------------- Taquinerie ----------------------------- */
+test("la lettre garde une touche de taquinerie, bien présentée", () => {
+  // Une confidence mise en avant dans son propre bloc
+  assert.match(html, /class="[^"]*letter__aside[^"]*"/, 'bloc « confidence » manquant');
+  assert.match(html, /letter__aside-tag/, 'étiquette du bloc confidence manquante');
+  assert.match(html, /aucun talent caché/, 'la confidence taquine doit rester dans le message');
+
+  // Une taquinerie explicite sur le bouton NON, juste avant la question
+  assert.match(html, /class="[^"]*letter__tease[^"]*"/, 'taquinerie sur le bouton NON manquante');
+  assert.match(html, /a déjà commencé à reculer/i, 'formule de taquinerie absente');
+
+  // Le clin d'œil final sur la célébration
+  assert.match(html, /celebrate__lede--tease/, 'clin d’œil de célébration manquant');
+  assert.match(html, /a abandonné bien avant toi/, 'formule finale absente');
+
+  // Un filet décoratif sépare la confidence de la question
+  assert.match(html, /letter__rule/, 'filet de séparation manquant');
+  assert.match(css, /\.letter__rule\s*\{/, 'style du filet manquant');
+
+  // Les deux blocs sont stylés et la version compacte existe
+  assert.match(css, /\.letter__aside\s*\{/);
+  assert.match(css, /\.letter__aside-tag\s*\{/);
+  assert.match(css, /\.letter__tease\s*\{/);
+  assert.match(css, /\.celebrate__lede--tease\s*\{/);
+});
+
+test("chaque bloc de lettre apparaît dans un ordre de délais croissant", () => {
+  const delays = [...html.matchAll(/--d:\s*([0-9.]+)s/g)].map((m) => Number(m[1]));
+  assert.ok(delays.length >= 8, 'les lignes de la lettre doivent être séquencées');
+  for (let i = 1; i < delays.length; i++) {
+    assert.ok(delays[i] > delays[i - 1], `délai ${delays[i]}s doit suivre ${delays[i - 1]}s`);
+  }
+});
