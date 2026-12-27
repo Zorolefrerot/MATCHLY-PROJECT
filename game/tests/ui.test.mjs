@@ -33,13 +33,24 @@ function make2D() {
   };
 }
 
-async function launch() {
+async function launch(options = {}) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", (e) => errors.push("jsdomError: " + (e.stack || e.message)));
   vc.on("error", (...a) => errors.push("console.error: " + a.join(" ")));
 
   const gl = createContext(320, 180);
+  if (options.invalidShader) {
+    const originalShaderSource = gl.shaderSource;
+    let altered = false;
+    gl.shaderSource = (shader, source) => {
+      if (!altered) {
+        altered = true;
+        source = 'void main(){ float x = ; }';
+      }
+      originalShaderSource(shader, source);
+    };
+  }
   const dom = await JSDOM.fromFile(INDEX, {
     runScripts: "dangerously",
     resources: "usable",
@@ -49,6 +60,7 @@ async function launch() {
       // graine fixe : le monde est identique à chaque exécution
       window.MATCHLY_SEED = 4242;
       window.HTMLCanvasElement.prototype.getContext = function (kind) {
+        if (options.noWebGL && (kind === "webgl" || kind === "experimental-webgl")) return null;
         if (kind === "webgl" || kind === "experimental-webgl") return gl;
         if (kind === "2d") return make2D();
         return null;
@@ -124,6 +136,16 @@ async function waitForWorld(window, minimum = 25, timeout = 20000) {
     await new Promise((r) => setTimeout(r, 50));
   }
   return false;
+}
+
+async function waitForFallback(doc, timeout = 5000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const fallback = doc.querySelector("#glFallback");
+    if (fallback && fallback.style.display === "flex") return fallback;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return null;
 }
 
 /* ---------------- tests ---------------- */
@@ -522,5 +544,31 @@ test('la pause et l’Atelier ne perturbent pas le jeu', async (t) => {
     await new Promise((r) => setTimeout(r, 120));
     assert.ok(doc.querySelector("#screen-atelier").classList.contains("active"));
   }
+  close(window);
+});
+
+test('une absence de WebGL affiche la cause exacte au lieu d’un message générique', async (t) => {
+  const { window, doc } = await launch({ noWebGL: true });
+  t.after(() => close(window));
+  click(window, doc.querySelector('[data-action="singleplayer"]'));
+  const fallback = await waitForFallback(doc);
+  assert.ok(fallback, 'l’écran d’erreur WebGL ne s’est pas affiché');
+  assert.match(doc.querySelector('#glFallbackTitle').textContent, /WebGL/);
+  assert.match(doc.querySelector('#glFallbackMessage').textContent, /Aucun contexte WebGL/);
+  assert.match(doc.querySelector('#glFallbackDetail').textContent, /Aucun contexte WebGL/);
+  assert.ok(!doc.querySelector('#loadingOverlay').classList.contains('active'));
+  close(window);
+});
+
+test('une erreur de shader affiche son journal technique', async (t) => {
+  const { window, doc } = await launch({ invalidShader: true });
+  t.after(() => close(window));
+  click(window, doc.querySelector('[data-action="singleplayer"]'));
+  const fallback = await waitForFallback(doc);
+  assert.ok(fallback, "l’écran d’erreur de shader ne s’est pas affiché");
+  assert.match(doc.querySelector('#glFallbackTitle').textContent, /shader/i);
+  assert.match(doc.querySelector('#glFallbackMessage').textContent, /shader/i);
+  assert.match(doc.querySelector('#glFallbackDetail').textContent, /Compilation du shader/);
+  assert.doesNotMatch(doc.querySelector('#glFallbackMessage').textContent, /WebGL n'est pas disponible/);
   close(window);
 });

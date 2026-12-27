@@ -209,13 +209,47 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
   display: none;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.86);
   color: #fff;
   font-size: 18px;
   text-align: center;
   padding: 18px;
-  z-index: 8;
+  z-index: 9;
 }
+.gl-fallback-box {
+  width: min(520px, 86vw);
+  padding: 20px 22px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 3px solid rgba(0, 0, 0, 0.75);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+  font-family: var(--mc-font);
+}
+.gl-fallback-title {
+  font-size: 18px;
+  color: #ffd45e;
+  text-shadow: 2px 2px 0 #000;
+  margin-bottom: 12px;
+}
+.gl-fallback-message {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.gl-fallback-detail {
+  margin: 12px 0 0;
+  padding: 10px;
+  max-height: 30vh;
+  overflow: auto;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #9fd0ff;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(0, 0, 0, 0.6);
+}
+.gl-fallback-detail:empty { display: none; }
 .mining-bar {
   position: absolute;
   left: 50%;

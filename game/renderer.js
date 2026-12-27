@@ -114,7 +114,11 @@ void main() {
 }`;
 
   const WORLD_FRAGMENT_SHADER = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 uniform sampler2D uAtlas;
 uniform sampler2D uShadowMap;
 uniform vec3 uSunColor;
@@ -228,7 +232,11 @@ void main() {
 }`;
 
   const SKY_FRAGMENT_SHADER = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 uniform sampler2D uCloudTex;
 uniform sampler2D uStarTex;
 uniform float uTime;
@@ -361,9 +369,15 @@ void main() {
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      const log = gl.getShaderInfoLog(shader);
+      const log = gl.getShaderInfoLog(shader) || "journal du pilote vide";
+      const stage = type === gl.VERTEX_SHADER ? "vertex" : "fragment";
       gl.deleteShader(shader);
-      throw new Error("Compilation du shader impossible : " + log);
+      const error = new Error(`Compilation du shader ${stage} impossible : ${log}`);
+      error.code = "SHADER_COMPILATION_FAILED";
+      error.shaderType = stage;
+      error.shaderLog = log;
+      error.webgl = gl;
+      throw error;
     }
     return shader;
   }
@@ -374,9 +388,13 @@ void main() {
     gl.attachShader(program, compileShader(gl, gl.FRAGMENT_SHADER, fragmentSource));
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const log = gl.getProgramInfoLog(program);
+      const log = gl.getProgramInfoLog(program) || "journal du pilote vide";
       gl.deleteProgram(program);
-      throw new Error("Édition de liens impossible : " + log);
+      const error = new Error("Édition de liens du programme impossible : " + log);
+      error.code = "PROGRAM_LINK_FAILED";
+      error.programLog = log;
+      error.webgl = gl;
+      throw error;
     }
     return program;
   }
@@ -560,9 +578,20 @@ void main() {
     this.shadowsAvailable = false;
     this.sky = null;
 
-    const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: true })
-      || canvas.getContext("experimental-webgl", { antialias: false, alpha: false, depth: true });
-    if (!gl) throw new Error("WebGL n'est pas disponible sur cet appareil.");
+    // Les shaders sont en GLSL ES 1.00 : on demande donc WebGL 1,
+    // avec l'ancien nom comme dernier recours. Demander WebGL 2 ici
+    // ferait échouer la compilation des shaders sans #version 300 es.
+    const attributes = { antialias: false, alpha: false, depth: true };
+    const gl = canvas.getContext("webgl", attributes)
+      || canvas.getContext("experimental-webgl", attributes);
+    if (!gl) {
+      const error = new Error(
+        "Aucun contexte WebGL n'a pu être créé sur ce navigateur. "
+        + "L'accélération matérielle est peut-être désactivée."
+      );
+      error.code = "WEBGL_UNAVAILABLE";
+      throw error;
+    }
     this.gl = gl;
 
     this.depthTexture = gl.getExtension("WEBGL_depth_texture");
@@ -588,11 +617,11 @@ void main() {
     let fragment = WORLD_FRAGMENT_SHADER;
     if (taps === 4) {
       fragment = fragment.replace("LIT_COUNT", `
-  float step = uShadowTexel;
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2(-step, -step)).r) ? 0.0 : 1.0;
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2( step, -step)).r) ? 0.0 : 1.0;
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2(-step,  step)).r) ? 0.0 : 1.0;
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2( step,  step)).r) ? 0.0 : 1.0;`);
+  float shadowTexel = uShadowTexel;
+  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2(-shadowTexel, -shadowTexel)).r) ? 0.0 : 1.0;
+  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2( shadowTexel, -shadowTexel)).r) ? 0.0 : 1.0;
+  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2(-shadowTexel,  shadowTexel)).r) ? 0.0 : 1.0;
+  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2( shadowTexel,  shadowTexel)).r) ? 0.0 : 1.0;`);
     } else {
       fragment = fragment.replace("LIT_COUNT", `
   lit += step(p.z - bias, texture2D(uShadowMap, p.xy).r) ? 0.0 : 1.0;`);

@@ -18,7 +18,7 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "glsl-parser": "^2.0.1",
+    "@shaderfrog/glsl-parser": "^7.0.1",
     "jsdom": "^24.1.3"
   }
 }

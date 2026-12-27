@@ -87,6 +87,68 @@
     if (label && note) label.textContent = note;
   }
 
+  /** Description du pilote, sans supposer que l'extension de diagnostic existe. */
+  function webglDescription(gl) {
+    if (!gl) return "";
+    try {
+      const debug = gl.getExtension("WEBGL_debug_renderer_info");
+      const vendor = debug
+        ? gl.getParameter(debug.UNMASKED_VENDOR_WEBGL)
+        : gl.getParameter(gl.VENDOR);
+      const renderer = debug
+        ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
+        : gl.getParameter(gl.RENDERER);
+      return `Pilote WebGL : ${vendor || "fabricant inconnu"} / ${renderer || "rendu inconnu"}`;
+    } catch (error) {
+      return "Pilote WebGL : informations indisponibles";
+    }
+  }
+
+  /**
+   * Affiche une erreur réelle au lieu de transformer toute exception en
+   * « WebGL indisponible ». Le journal du pilote reste visible pour
+   * permettre un diagnostic sans deviner la cause.
+   */
+  function showFatalError(error, title) {
+    const fallback = $("#glFallback");
+    const loading = $("#loadingOverlay");
+    if (loading) loading.classList.remove("active");
+    if (!fallback) return;
+
+    const code = error && error.code;
+    const defaultTitles = {
+      WEBGL_UNAVAILABLE: "WebGL indisponible",
+      SHADER_COMPILATION_FAILED: "Compilation du shader impossible",
+      PROGRAM_LINK_FAILED: "Lien du programme WebGL impossible",
+    };
+    const defaultMessages = {
+      WEBGL_UNAVAILABLE: "Aucun contexte WebGL n’a pu être créé. Activez l’accélération graphique ou essayez un autre navigateur.",
+      SHADER_COMPILATION_FAILED: "Le monde 3D n’a pas démarré : un shader a été refusé par le pilote.",
+      PROGRAM_LINK_FAILED: "Le monde 3D n’a pas démarré : le programme WebGL n’a pas pu être lié.",
+    };
+
+    const titleElement = $("#glFallbackTitle");
+    const messageElement = $("#glFallbackMessage");
+    const detailElement = $("#glFallbackDetail");
+    if (titleElement) titleElement.textContent = title || defaultTitles[code] || "Impossible de démarrer le monde 3D";
+    if (messageElement) {
+      messageElement.textContent = defaultMessages[code]
+        || "Une erreur d’initialisation a empêché le monde 3D de démarrer. Le détail technique est affiché ci-dessous.";
+    }
+
+    if (detailElement) {
+      const lines = [];
+      if (code) lines.push("Code : " + code);
+      if (error && error.shaderType) lines.push("Shader : " + error.shaderType);
+      lines.push(error && error.message ? error.message : String(error));
+      const description = webglDescription(error && error.webgl)
+        || webglDescription(state.renderer && state.renderer.gl);
+      if (description) lines.push(description);
+      detailElement.textContent = lines.join("\n");
+    }
+    fallback.style.display = "flex";
+  }
+
   async function init(canvas) {
     if (state.renderer) return state;
     const overlay = $("#loadingOverlay");
@@ -152,13 +214,9 @@
       return state;
     } catch (error) {
       state.error = error;
+      state.running = false;
       console.error("[Matchly] Initialisation impossible", error);
-      const fallback = $("#glFallback");
-      if (fallback) {
-        fallback.style.display = "flex";
-        $("#glFallbackMessage").textContent =
-          "WebGL n'est pas disponible sur cet appareil. Active l'accélération graphique ou teste sur un autre navigateur.";
-      }
+      showFatalError(error);
       throw error;
     }
   }
@@ -240,6 +298,7 @@
       state.error = error;
       console.error("[Matchly] Erreur de boucle", error);
       state.running = false;
+      showFatalError(error, "Erreur pendant le rendu 3D");
       return;
     }
     requestAnimationFrame(frame);

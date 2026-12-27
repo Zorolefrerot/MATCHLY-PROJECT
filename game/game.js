@@ -140,7 +140,8 @@
       applySettings();
     } catch (error) {
       console.error("[Matchly] Monde indisponible", error);
-      toast("Impossible de démarrer le monde 3D");
+      const detail = error && error.message ? error.message : String(error);
+      toast("Impossible de démarrer le monde 3D : " + detail.split("\n")[0]);
     }
   }
 

@@ -81,6 +81,28 @@ test('le renderer lève une erreur claire sans WebGL', () => {
   );
 });
 
+test('une erreur de compilation shader est bloquante et conserve son journal', () => {
+  const gl = createMockGL();
+  const originalShaderSource = gl.shaderSource;
+  let altered = false;
+  gl.shaderSource = (shader, source) => {
+    if (!altered) {
+      altered = true;
+      source = 'void main(){ float x = ; }';
+    }
+    originalShaderSource(shader, source);
+  };
+  assert.throws(
+    () => new MCRenderer.Renderer(createMockCanvas(gl), {}),
+    (error) => {
+      assert.equal(error.code, 'SHADER_COMPILATION_FAILED');
+      assert.match(error.message, /Compilation du shader/);
+      assert.match(error.message, /Expected|expression/i);
+      return true;
+    },
+  );
+});
+
 test('un morceau est téléversé avec ses buffers', () => {
   const gl = createMockGL();
   const canvas = createMockCanvas(gl);

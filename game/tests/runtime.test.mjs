@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { createContext } from './helpers/webgl-stub.mjs';
-import parseGLSL from 'glsl-parser';
+import { checkGlsl } from './helpers/glsl-check.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GAME = join(HERE, '..');
@@ -341,9 +341,8 @@ test('la base caméra est alignée sur la matrice de vue', () => {
 });
 
 test('les shaders sont du GLSL valide', () => {
-  // Un vrai analyseur GLSL ES : une faute de syntaxe dans un shader
-  // fait échouer la compilation sur le téléphone du joueur, et rien
-  // ne le signalerait avant.
+  // Cette validation est synchrone et bloquante : l'ancien parseur
+  // émettait certaines erreurs après le try/catch du test.
   const renderer = makeRenderer({ quality: 'high' });
   const programs = [
     ['monde', renderer.program],
@@ -355,9 +354,15 @@ test('les shaders sont du GLSL valide', () => {
   for (const [name, program] of programs) {
     assert.ok(program, `programme ${name} absent`);
     for (const shader of program.shaders) {
-      assert.doesNotThrow(() => parseGLSL(shader.source),
-        `le shader ${name} ne compile pas : ${shader.source.slice(0, 120)}`);
+      const stage = shader.type === renderer.gl.VERTEX_SHADER ? 'vertex' : 'fragment';
+      const result = checkGlsl(shader.source, { stage });
+      assert.ok(result.ok, `le shader ${name} (${stage}) est invalide : ${result.error}`);
     }
+  }
+  // highp n'est pas garanti dans les fragments WebGL sur certains GPU
+  // mobiles : les deux fragments principaux doivent avoir son alternative.
+  for (const source of [MCRenderer.WORLD_FRAGMENT_SHADER, MCRenderer.SKY_FRAGMENT_SHADER]) {
+    assert.match(source, /#ifdef GL_FRAGMENT_PRECISION_HIGH[\s\S]*#else\s*precision mediump float;/);
   }
 });
 
@@ -392,7 +397,35 @@ test('la variante d’ombres filtrées (4 taps) est valide', () => {
   const fragment = renderer.program.shaders.find((s) => /gl_FragColor/.test(s.source));
   assert.ok(fragment, 'le fragment shader du monde est introuvable');
   assert.match(fragment.source, /lit \+=/, 'les prises d’échantillon sont absentes');
-  assert.doesNotThrow(() => parseGLSL(fragment.source));
+  const result = checkGlsl(fragment.source, { stage: 'fragment' });
+  assert.ok(result.ok, `le shader PCF est invalide : ${result.error}`);
+  // Régression Chrome : une variable locale `step` masquait la fonction
+  // intégrée et faisait refuser le shader par le pilote mobile.
+  assert.doesNotMatch(fragment.source, /float\s+step\s*=/);
+  assert.match(fragment.source, /float\s+shadowTexel\s*=\s*uShadowTexel/);
+});
+
+test('le validateur GLSL rejette les erreurs qu’il ne doit pas laisser passer', () => {
+  const invalidSyntax = checkGlsl('void main(){ float x = ; }', { stage: 'vertex' });
+  assert.equal(invalidSyntax.ok, false);
+  assert.match(invalidSyntax.error, /Expected|expression/i);
+
+  const undefinedName = checkGlsl('void main(){ float x = MISSING; }', { stage: 'vertex' });
+  assert.equal(undefinedName.ok, false);
+  assert.match(undefinedName.error, /MISSING/);
+
+  const maskedBuiltin = checkGlsl(
+    'void main(){ float step = 1.0; float x = step(0.1, 0.2); gl_FragColor = vec4(x); }',
+    { stage: 'fragment' },
+  );
+  assert.equal(maskedBuiltin.ok, false);
+  assert.match(maskedBuiltin.error, /step/);
+
+  const valid = checkGlsl(
+    'void main(){ float texel = 1.0; float x = step(0.1, texel); gl_FragColor = vec4(x); }',
+    { stage: 'fragment' },
+  );
+  assert.equal(valid.ok, true, valid.error);
 });
 
 test('le renderer n’utilise aucune location inexistante', () => {

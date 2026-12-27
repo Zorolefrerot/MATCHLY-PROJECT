@@ -45,7 +45,13 @@
   <!-- ===================== JEU (exploration 3D) ===================== -->
   <section id="screen-game" class="screen">
     <canvas id="gameCanvas"></canvas>
-    <div id="glFallback"><div id="glFallbackMessage">WebGL indisponible.</div></div>
+    <div id="glFallback">
+      <div class="gl-fallback-box">
+        <div class="gl-fallback-title" id="glFallbackTitle">Rendu 3D indisponible</div>
+        <div class="gl-fallback-message" id="glFallbackMessage">WebGL indisponible.</div>
+        <pre class="gl-fallback-detail" id="glFallbackDetail"></pre>
+      </div>
+    </div>
 
     <!-- chargement du monde -->
     <div class="loading-overlay" id="loadingOverlay">

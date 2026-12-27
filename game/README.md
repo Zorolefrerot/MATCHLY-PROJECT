@@ -36,10 +36,14 @@ qu'un relais IA qui garde la clé côté serveur.
 ## Lancer
 
 ```bash
-npm install        # jsdom, uniquement pour les tests d'interface
+npm ci             # jsdom et analyseur GLSL ES pour les tests
 npm start          # build + serveur sur http://localhost:3000
-npm test           # 88 tests (monde, rendu, interface, API)
+npm test           # 92 tests (monde, rendu, interface, API)
 ```
+
+Les shaders sont analysés de façon synchrone pendant les tests. Si WebGL ou
+un shader échoue au lancement, l'interface affiche le journal technique au
+lieu de présenter toute erreur comme une absence de WebGL.
 
 ### Graine du monde
 

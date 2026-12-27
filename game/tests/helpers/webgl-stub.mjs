@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module';
+import { checkGlsl } from './glsl-check.mjs';
 
 /* ============================================================
    Simulateur WebGL (contexte minimal mais fidèle)
@@ -15,17 +15,6 @@ import { createRequire } from 'node:module';
    canvas.getContext = () => gl;
    ============================================================ */
 
-/* Analyseur GLSL optionnel : s'il est installé, le simulateur se met
-   à rejeter les shaders invalides comme le ferait un vrai pilote.
-   C'est ce qui permet de détecter une erreur de compilation que le
-   simulateur masquait jusqu'ici. */
-let glslParser = null;
-try {
-  const require = createRequire(import.meta.url);
-  glslParser = require('glsl-parser');
-} catch (error) {
-  glslParser = null;
-}
 
 const GL_CONSTANTS = {
   DEPTH_TEST: 0x0b71,
@@ -140,32 +129,37 @@ export function createContext(width = 320, height = 180) {
     },
     shaderSource(shader, source) { shader.source = source; record("shaderSource", [shader.type, source.length]); },
     compileShader(shader) {
+      const fail = (message) => {
+        shader.compiled = false;
+        shader.error = message;
+      };
       if (!/void\s+main/.test(shader.source)) {
-        throw new Error("shader sans point d'entrée main");
+        fail("shader sans point d'entrée main");
+        return;
       }
       // marqueur non substitué : le pilote le refuserait
       const placeholder = shader.source.match(/\b(LIT_COUNT|LIT_TOTAL|PLACEHOLDER)\b/);
       if (placeholder) {
-        throw new Error("marqueur de shader non substitué : " + placeholder[0]);
+        fail("marqueur de shader non substitué : " + placeholder[0]);
+        return;
       }
-      if (glslParser) {
-        try {
-          glslParser(shader.source);
-        } catch (error) {
-          throw new Error("shader invalide : " + (error.message || error));
-        }
+      // Comme le vrai API, une erreur de compilation ne lève pas
+      // d'exception ici : elle rend COMPILE_STATUS faux et remplit le log.
+      const stage = shader.type === GL_CONSTANTS.VERTEX_SHADER ? "vertex" : "fragment";
+      const verdict = checkGlsl(shader.source, { stage });
+      if (!verdict.ok) {
+        fail(verdict.error);
+        return;
       }
       shader.compiled = true;
     },
     getShaderParameter(shader, name) {
       if (name === GL_CONSTANTS.COMPILE_STATUS) {
-        // on simule une compilation correcte tant que le code contient
-        // un point d'entrée main
-        return /void\s+main/.test(shader.source);
+        return shader.compiled;
       }
       return 0;
     },
-    getShaderInfoLog() { return ""; },
+    getShaderInfoLog(shader) { return shader.error || ""; },
     deleteShader() {},
 
     createProgram() {
