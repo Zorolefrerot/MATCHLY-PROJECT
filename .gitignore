@@ -12,3 +12,6 @@
 
 # Maquettes générées de l'interface MATCHLY (game/preview)
 /game/preview/
+
+# Build statique de l'interface MATCHLY (généré)
+/game/public/

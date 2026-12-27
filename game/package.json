@@ -1,0 +1,15 @@
+{
+  "name": "matchly-game",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MATCHLY — interface de jeu voxel en pixel-art (hébergement statique)",
+  "scripts": {
+    "build": "node build.mjs",
+    "preview": "node build.mjs && node --run serve:preview",
+    "serve:preview": "npx --yes serve@14 public"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

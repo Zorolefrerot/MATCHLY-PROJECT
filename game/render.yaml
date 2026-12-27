@@ -1,0 +1,15 @@
+# ============================================================
+#  MATCHLY — service Render (site statique)
+#  À utiliser seul si vous créez un Blueprint depuis ce dossier.
+#  Sinon, ajoutez le bloc « services » ci-dessous au render.yaml
+#  de la racine du dépôt.
+# ============================================================
+services:
+  - type: web
+    name: matchly-game
+    runtime: static
+    rootDir: game
+    buildCommand: npm run build
+    staticPublishPath: ./public
+    pullRequestPreviewsEnabled: true
+    autoDeploy: true

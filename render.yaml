@@ -40,3 +40,12 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20
+  # MATCHLY — interface de jeu voxel (site statique, rootDir game)
+  - type: web
+    name: matchly-game
+    runtime: static
+    rootDir: game
+    buildCommand: npm run build
+    staticPublishPath: ./public
+    pullRequestPreviewsEnabled: true
+    autoDeploy: true
