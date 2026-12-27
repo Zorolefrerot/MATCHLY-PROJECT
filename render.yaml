@@ -63,11 +63,18 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
-  # Terrain 3D — sable & herbe (site statique, servi à la racine du lien)
+  # Terrain 3D — sable & herbe (web service Node, rootDir terrain)
   # Dès qu'on ouvre le lien, on débouche directement sur le terrain.
-  - type: static
+  - type: web
     name: terrain-3d
+    runtime: node
     rootDir: terrain
     branch: arena/a68b9085-matchly-project
     plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
     autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 20

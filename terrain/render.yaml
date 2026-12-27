@@ -5,12 +5,16 @@
 #  du dépôt contient déjà le service « terrain-3d ».
 # ============================================================
 services:
-  - type: static
+  - type: web
     name: terrain-3d
+    runtime: node
     rootDir: .
     branch: arena/a68b9085-matchly-project
     plan: free
-    # Site statique pur : pas de build, pas de commande de
-    # démarrage — Render publie directement index.html.
-    # Le lien servit le terrain immédiatement à la racine.
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
     autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 20

@@ -32,3 +32,15 @@ Les données sont conservées localement sur chaque appareil et ne sont pas sync
 ## APK Android
 
 Le workflow **ShopFlow Android APK** compile un APK de test, vérifie sa signature et maintient une préversion GitHub. Le package de test Android est `cd.shopflow.app.test`, afin de ne pas remplacer une autre installation ShopFlow. La clé de débogage stable est réservée aux mises à jour de test et ne doit pas signer une version de production.
+
+## Terrain 3D — sable & herbe
+
+Jeu web 3D minimaliste (sol plat, sable + herbe, rien d'autre) servi par un
+**web service Node** (`rootDir: terrain`, `runtime: node`). Le lien du service
+ouvre directement le terrain, sans page d'accueil intermédiaire.
+
+- Code, documentation et instructions Render : [`terrain/README.md`](terrain/README.md)
+- Health check : `/api/health`
+- Commandes : `npm run build` (vérifie les assets), `npm start` (démarre le serveur)
+
+Détails du service dans `render.yaml` (service **`terrain-3d`**).
