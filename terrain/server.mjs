@@ -59,11 +59,23 @@ export function createServer() {
   return http.createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
 
-    // Health check pour Render / le futur backend
+    // Health check pour Render
     if (pathname === '/api/health') {
       return send(res, 200, JSON.stringify({ status: 'ok' }), {
         'Content-Type': 'application/json; charset=utf-8',
       });
+    }
+
+    // Info de build (commit, heure, fichiers) pour vérifier le déploiement
+    if (pathname === '/api/info') {
+      try {
+        const info = fs.readFileSync(path.join(ROOT, 'build-info.json'), 'utf8');
+        return send(res, 200, info, { 'Content-Type': 'application/json; charset=utf-8' });
+      } catch {
+        return send(res, 200, JSON.stringify({ status: 'ok', note: 'build-info.json absent' }), {
+          'Content-Type': 'application/json; charset=utf-8',
+        });
+      }
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') {

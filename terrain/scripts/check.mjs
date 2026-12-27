@@ -23,4 +23,23 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-console.log(`Build terrain-3d OK — ${required.length} assets vérifiés.`);
+// Écrit les infos de build, servies via /api/info pour vérifier le déploiement
+const { execSync } = await import('node:child_process');
+let commit = 'inconnu';
+try {
+  commit = execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
+    .toString()
+    .trim();
+} catch {
+  // pas un dépôt git (ex. archive téléchargée) : on garde « inconnu »
+}
+
+const info = {
+  name: 'terrain-3d',
+  commit,
+  builtAt: new Date().toISOString(),
+  files: required,
+};
+fs.writeFileSync(path.join(ROOT, 'build-info.json'), JSON.stringify(info, null, 2) + '\n');
+
+console.log(`Build terrain-3d OK — ${required.length} assets vérifiés (commit ${commit}).`);

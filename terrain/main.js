@@ -6,9 +6,23 @@
 // ============================================================
 import * as THREE from './vendor/three.module.js';
 
+// Marqueur de démarrage : l'indicateur de chargement l'utilise pour
+// détecter si le jeu s'est bien lancé (voir index.html).
+window.__terrainBooted = true;
+
 const PLAN_SIZE = 1000; // taille du terrain (unités)
 const TILE_REPEAT = 25; // répétitions de la texture sur le terrain
 const EYE_HEIGHT = 1.6; // hauteur des « yeux » au-dessus du sol
+
+// Affiche un message explicite à l'écran (au lieu d'un écran vide)
+function showError(message) {
+  const loading = document.getElementById('loading');
+  if (loading) loading.remove();
+  const errorEl = document.getElementById('error');
+  errorEl.hidden = false;
+  errorEl.textContent = message;
+  console.error(message);
+}
 
 // ---------- 1. Texture procédurale : sable + herbe ----------
 // On construit une texture en canvas : un bruit multi-octaves
@@ -104,9 +118,7 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), antialias: true });
 } catch (err) {
-  const errorEl = document.getElementById('error');
-  errorEl.hidden = false;
-  errorEl.textContent = 'WebGL indisponible : ce terrain 3D nécessite un navigateur compatible.';
+  showError('WebGL indisponible : ce terrain 3D nécessite un navigateur compatible.');
   throw err;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -141,7 +153,7 @@ const player = {
   pos: new THREE.Vector3(0, EYE_HEIGHT, 0),
   vel: new THREE.Vector3(),
   yaw: 0,
-  pitch: 0.05,
+  pitch: -0.25, // regard légèrement vers le bas : le terrain remplit l'écran
 };
 
 const keys = new Set();
@@ -178,6 +190,7 @@ canvas.addEventListener('pointercancel', () => (dragging = false));
 const clock = new THREE.Clock();
 const tmpForward = new THREE.Vector3();
 const tmpRight = new THREE.Vector3();
+let firstRender = false;
 
 function update(dt) {
   // Direction devant / à droite selon le yaw
@@ -224,6 +237,12 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   update(dt);
   renderer.render(scene, camera);
+  // Premier rendu OK : on retire l'écran de chargement
+  if (!firstRender) {
+    firstRender = true;
+    const loading = document.getElementById('loading');
+    if (loading) loading.classList.remove('show');
+  }
 }
 animate();
 

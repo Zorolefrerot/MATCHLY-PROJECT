@@ -14,6 +14,9 @@
     <!-- Le terrain 3D remplit toute la page : dès qu'on ouvre le lien, on est dedans. -->
     <canvas id="scene"></canvas>
 
+    <!-- Indicateur de chargement / erreur — affiche toujours quelque chose d'explicite -->
+    <div id="loading" class="loading show">Préparation du terrain…</div>
+
     <div id="hint" class="hint">
       <div class="hint-row"><b>WASD</b> ou <b>flèches</b> — avancer</div>
       <div class="hint-row"><b>Maj</b> — courant &nbsp;·&nbsp; <b>H</b> — aide</div>
@@ -22,6 +25,49 @@
 
     <div id="error" class="error" hidden></div>
 
+    <script>
+      // Script d'urgence intégré (chargé avant tout module) : si le jeu
+      // ne se charge pas, on affiche pourquoi au lieu d'un écran vide.
+      (function () {
+        function showError(message) {
+          var loading = document.getElementById('loading');
+          if (loading) loading.remove();
+          var errorEl = document.getElementById('error');
+          errorEl.hidden = false;
+          errorEl.textContent = message;
+        }
+
+        // Erreur de chargement d'une ressource (ex. main.js ou vendor 404)
+        window.addEventListener('error', function (e) {
+          if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+            showError(
+              'Le jeu n’a pas pu se charger : une ressource est introuvable (' +
+                (e.target.getAttribute('src') || e.target.getAttribute('href')) +
+                '). Vérifie que le service est déployé à la racine (Root Directory : terrain) et sur la bonne branche.'
+            );
+          } else if (e.error) {
+            // Erreur d'exécution dans le jeu
+            showError('Erreur dans le terrain : ' + (e.error.message || e.error));
+          }
+        }, true);
+
+        window.addEventListener('unhandledrejection', function (e) {
+          showError('Erreur pendant le chargement du terrain : ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+        });
+
+        // Watchdog : si le jeu ne confirme pas son démarrage dans 10 s,
+        // on affiche une explication au lieu de rester sur l'écran de charge.
+        setTimeout(function () {
+          if (!window.__terrainBooted) {
+            showError(
+              'Le terrain ne s’est pas lancé. Vérifiez que votre navigateur ' +
+                'supporte WebGL et les modules ES (les navigateurs récents), ' +
+                'et que le service est bien déployé à la racine.'
+            );
+          }
+        }, 10000);
+      })();
+    </script>
     <script type="module" src="main.js"></script>
   </body>
 </html>

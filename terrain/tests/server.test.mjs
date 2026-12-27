@@ -1,12 +1,22 @@
 // Tests du web service Terrain 3D
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from '../server.mjs';
+
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 let server;
 let base;
 
 test.before(async () => {
+  // build-info.json est généré par `npm run build` ; en test on assure sa présence
+  const infoPath = path.join(ROOT, 'build-info.json');
+  if (!fs.existsSync(infoPath)) {
+    fs.writeFileSync(infoPath, JSON.stringify({ name: 'terrain-3d', commit: 'test', builtAt: 'test', files: [] }));
+  }
   server = createServer();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
@@ -19,6 +29,15 @@ test('health check répond ok', async () => {
   const res = await fetch(`${base}/api/health`);
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { status: 'ok' });
+});
+
+test('/api/info renvoie les infos de build', async () => {
+  const res = await fetch(`${base}/api/info`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /application\/json/);
+  const info = await res.json();
+  assert.equal(info.name, 'terrain-3d');
+  assert.ok(Array.isArray(info.files));
 });
 
 test('la racine sert le jeu (index.html)', async () => {

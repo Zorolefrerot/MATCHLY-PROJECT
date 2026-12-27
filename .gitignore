@@ -15,3 +15,6 @@
 
 # Build statique de l'interface MATCHLY (généré)
 /game/public/
+
+# Info de build du web service terrain-3d (générée par npm run build)
+/terrain/build-info.json
