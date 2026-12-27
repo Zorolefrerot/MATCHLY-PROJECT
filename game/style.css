@@ -1,0 +1,556 @@
+/* ============================================================
+   MATCHLY — Interface style Minecraft
+   Police : Monocraft (grille de 9 px/em) → tailles multiples de 9
+   ============================================================ */
+:root {
+  --mc-font: "Monocraft", "Courier New", monospace;
+
+  --mc-panel: #c6c6c6;          /* gris clair des panneaux Minecraft */
+  --mc-panel-dark: #8b8b8b;     /* gris des boutons / slots */
+  --mc-text-dark: #3f3f3f;      /* texte sur panneau clair */
+  --mc-white: #ffffff;
+  --mc-black: #000000;
+  --mc-shadow: #373737;         /* ombre interne des slots */
+  --mc-bevel-light: #ffffff;
+  --mc-bevel-dark: #555555;
+  --btn-hover-text: #ffffa0;
+
+  --slot-size: 54px;
+  --row: 18px;                  /* taille de texte de base */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  font-family: var(--mc-font);
+  font-size: var(--row);
+  line-height: 1.5;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* ---------- écrans ---------- */
+.screen { position: fixed; inset: 0; display: none; z-index: 1; }
+.screen.active { display: block; }
+.screen.overlay {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 5;
+}
+.screen.overlay.active { display: flex; }
+
+/* ===================== MENU PRINCIPAL ===================== */
+.panorama {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center 38%;
+  filter: blur(1px) brightness(0.9);
+  transform: scale(1.04);
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 28%, rgba(0,0,0,0) 42%, rgba(0,0,0,0.6) 100%);
+  pointer-events: none;
+}
+
+.game-title {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 45px;
+  letter-spacing: 3px;
+  line-height: 1.1;
+  background: linear-gradient(#dcdcdc 0%, #b0b0b0 45%, #8f8f8f 55%, #c4c4c4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 2px #000;
+  text-shadow:
+    4px 4px 0 rgba(0,0,0,0.85),
+    0 0 14px rgba(0,0,0,0.7);
+  text-align: center;
+  z-index: 3;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.title-sub {
+  display: block;
+  margin-top: 9px;
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: #e8e8e8;
+  -webkit-text-stroke: 0;
+  text-shadow: 3px 3px 0 #000;
+}
+
+.splash {
+  position: absolute;
+  top: 4%;
+  right: 6%;
+  transform: rotate(-18deg);
+  font-size: 18px;
+  color: #ffff00;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+  z-index: 3;
+  pointer-events: none;
+  max-width: 270px;
+  text-align: center;
+}
+
+.menu-panel {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: min(90vw, 306px);
+  z-index: 3;
+}
+
+/* ---------- bouton Minecraft ---------- */
+.mc-btn {
+  font-family: var(--mc-font);
+  font-size: 18px;
+  line-height: 1;
+  color: #fff;
+  background: var(--mc-panel-dark);
+  border: 2px solid var(--mc-black);
+  border-top-color: var(--mc-bevel-light);
+  border-left-color: var(--mc-bevel-light);
+  border-bottom-color: var(--mc-bevel-dark);
+  border-right-color: var(--mc-bevel-dark);
+  padding: 13px 12px;
+  cursor: pointer;
+  text-shadow: 2px 2px 0 var(--mc-text-dark);
+  transition: background 0.05s, color 0.05s;
+}
+.mc-btn:hover,
+.mc-btn:focus-visible {
+  background: #a3a3a3;
+  color: var(--btn-hover-text);
+  outline: none;
+}
+.mc-btn:active {
+  border-top-color: var(--mc-bevel-dark);
+  border-left-color: var(--mc-bevel-dark);
+  border-bottom-color: var(--mc-bevel-light);
+  border-right-color: var(--mc-bevel-light);
+  transform: translate(1px, 1px);
+}
+.mc-btn-sm { font-size: 18px; padding: 9px 10px; }
+
+.lang-button {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-family: var(--mc-font);
+  font-size: 18px;
+  color: #e0e0e0;
+  background: rgba(0,0,0,0.45);
+  border: 2px solid #000;
+  border-top-color: #6b6b6b;
+  border-left-color: #6b6b6b;
+  padding: 6px 12px;
+  cursor: pointer;
+  text-shadow: 2px 2px 0 #000;
+  z-index: 3;
+}
+.lang-button:hover { color: var(--btn-hover-text); }
+
+.menu-footer {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  text-align: right;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #d0d0d0;
+  text-shadow: 2px 2px 0 #000;
+  z-index: 3;
+}
+.footer-brand { color: #fff; }
+.footer-version { color: #b9b9b9; }
+.footer-copy { color: #9a9a9a; }
+
+/* ===================== MONDE / JEU ===================== */
+.world {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #5fa8e6 0%, #9fd2f2 45%, #cfeefb 60%);
+}
+.world::before { /* horizon : herbe + terre */
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 34%;
+  background: linear-gradient(180deg, #6abe30 0%, #6abe30 13%, #7a5536 13%, #7a5536 100%);
+  box-shadow: inset 0 5px 0 rgba(0,0,0,0.18);
+}
+.world::after { /* soleil */
+  content: "";
+  position: absolute;
+  top: 10%; left: 16%;
+  width: 63px; height: 63px;
+  background: #fff7d6;
+  box-shadow: 0 0 0 6px rgba(255,247,214,0.3);
+  border: 3px solid #000;
+}
+
+.crosshair {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 21px; height: 21px;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
+}
+.crosshair::before, .crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(255,255,255,0.9);
+  mix-blend-mode: difference;
+}
+.crosshair::before { left: 50%; top: 0; width: 3px; height: 21px; transform: translateX(-50%); }
+.crosshair::after  { top: 50%; left: 0; height: 3px; width: 21px; transform: translateY(-50%); }
+
+/* ---------- HUD ---------- */
+.hud { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.hud-left  { position: absolute; left: 9px;  bottom: 81px; }
+.hud-right { position: absolute; right: 9px; bottom: 81px; }
+.hearts, .food, .armor { display: flex; flex-wrap: wrap; width: 189px; }
+.food { justify-content: flex-end; }
+.armor { width: 81px; margin-bottom: 4px; }
+.hearts img, .food img, .armor img { width: 21px; height: 21px; display: block; }
+
+.hud-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.xp-wrap { width: 182px; margin: 0 auto 4px; }
+.xp-bar {
+  height: 9px;
+  background: #1c1c1c;
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2);
+}
+.xp-fill { height: 100%; width: 42%; background: #3fe33f; }
+
+.hotbar {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: rgba(0,0,0,0.35);
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18);
+  pointer-events: auto;
+}
+
+/* ---------- slot générique ---------- */
+.slot {
+  position: relative;
+  width: var(--slot-size);
+  height: var(--slot-size);
+  background: rgba(0,0,0,0.28);
+  border: 2px solid #000;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.18), inset -1px -1px 0 rgba(0,0,0,0.45);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.slot:hover { background: rgba(255,255,255,0.12); }
+.slot .item {
+  position: absolute;
+  inset: 7%;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  pointer-events: none;
+}
+.slot .count {
+  position: absolute;
+  right: 3px; bottom: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+}
+.hotbar .slot.selected {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #000, inset 0 0 0 1px #fff;
+  transform: scale(1.05);
+}
+
+.hud-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 110px;
+  transform: translateX(-50%);
+  font-size: 18px;
+  color: #e8e8e8;
+  text-shadow: 2px 2px 0 #000;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ===================== PANNEAUX (style clair Minecraft) ===================== */
+.dialog {
+  background: var(--mc-panel);
+  color: var(--mc-text-dark);
+  border: 2px solid var(--mc-black);
+  box-shadow:
+    inset 2px 2px 0 var(--mc-bevel-light),
+    inset -2px -2px 0 var(--mc-bevel-dark),
+    6px 6px 0 rgba(0,0,0,0.35);
+  padding: 27px 30px;
+  width: min(92vw, 360px);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: stretch;
+  text-align: center;
+}
+.dialog-wide { width: min(94vw, 468px); }
+.panel-title {
+  font-size: 27px;
+  margin: 0 0 9px;
+  color: var(--mc-text-dark);
+  text-shadow: 2px 2px 0 rgba(255,255,255,0.55);
+}
+.dialog-actions { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
+
+/* ===================== MULTIJOUEUR ===================== */
+.server-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 45vh;
+  overflow-y: auto;
+  margin-bottom: 6px;
+}
+.server-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--mc-panel-dark);
+  border: 2px solid var(--mc-black);
+  border-top-color: var(--mc-bevel-light);
+  border-left-color: var(--mc-bevel-light);
+  border-bottom-color: var(--mc-bevel-dark);
+  border-right-color: var(--mc-bevel-dark);
+  padding: 9px 12px;
+  cursor: pointer;
+  text-align: left;
+  color: #fff;
+  text-shadow: 2px 2px 0 var(--mc-text-dark);
+}
+.server-row:hover { background: #a3a3a3; color: var(--btn-hover-text); }
+.server-icon {
+  width: 36px; height: 36px; flex: 0 0 auto;
+  border: 2px solid #000;
+  background-size: cover;
+}
+.server-meta { flex: 1; min-width: 0; }
+.server-name { font-size: 18px; }
+.server-sub { font-size: 18px; color: #dcdcdc; }
+.server-ping { font-size: 18px; color: #7cfc7c; }
+
+/* ===================== OPTIONS ===================== */
+.options-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; text-align: left; }
+.opt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.opt-label { font-size: 18px; color: var(--mc-text-dark); }
+.opt-value { font-size: 18px; color: #2f6fb0; min-width: 54px; text-align: right; }
+.opt-range {
+  -webkit-appearance: none; appearance: none;
+  width: 162px; height: 12px;
+  background: #3b3b3b;
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+  cursor: pointer;
+}
+.opt-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 24px;
+  background: var(--mc-panel-dark);
+  border: 2px solid #000;
+  border-top-color: var(--mc-bevel-light);
+  border-left-color: var(--mc-bevel-light);
+  cursor: pointer;
+}
+.opt-range::-moz-range-thumb {
+  width: 12px; height: 24px;
+  background: var(--mc-panel-dark);
+  border: 2px solid #000;
+  cursor: pointer;
+}
+.opt-toggle { font-size: 18px; padding: 9px 12px; }
+.opt-toggle.on { color: var(--btn-hover-text); }
+
+/* ===================== INVENTAIRE ===================== */
+.inv-window {
+  position: relative;
+  background: var(--mc-panel);
+  color: var(--mc-text-dark);
+  border: 2px solid var(--mc-black);
+  box-shadow:
+    inset 2px 2px 0 var(--mc-bevel-light),
+    inset -2px -2px 0 var(--mc-bevel-dark),
+    9px 9px 0 rgba(0,0,0,0.35);
+  padding: 18px;
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.inv-section-label {
+  font-size: 18px;
+  color: var(--mc-text-dark);
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.5);
+  margin: 0 0 6px 2px;
+}
+.inv-player, .inv-main, .inv-offhand-wrap { display: flex; flex-direction: column; }
+.inv-player { align-items: center; }
+
+/* slots du panneau clair : gris avec ombre interne */
+.inv-window .slot,
+.inv-result-slot,
+.inv-offhand {
+  background: var(--mc-panel-dark);
+  border: 2px solid var(--mc-black);
+  box-shadow: inset 2px 2px 0 var(--mc-shadow), inset -2px -2px 0 var(--mc-bevel-light);
+}
+.inv-window .slot:hover { background: #9c9c9c; }
+.inv-window .slot .count { color: #fff; text-shadow: 2px 2px 0 #000; }
+
+.inv-top { display: flex; gap: 9px; align-items: flex-start; }
+.inv-armor { display: grid; grid-template-columns: var(--slot-size); gap: 2px; }
+.inv-craft-row { display: flex; align-items: center; gap: 9px; }
+.craft-arrow {
+  width: 27px;
+  height: 27px;
+  flex: 0 0 auto;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Crect x='0' y='3' width='5' height='3' fill='%238b8b8b'/%3E%3Crect x='4' y='1' width='2' height='7' fill='%238b8b8b'/%3E%3Crect x='6' y='2' width='2' height='5' fill='%238b8b8b'/%3E%3Crect x='8' y='3' width='1' height='3' fill='%238b8b8b'/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  image-rendering: pixelated;
+}
+.inv-craft {
+  display: grid;
+  grid-template-columns: repeat(2, var(--slot-size));
+  gap: 2px;
+  margin-top: 2px;
+  padding: 6px;
+  background: rgba(0,0,0,0.12);
+  border: 2px solid var(--mc-shadow);
+}
+.inv-result-slot {
+  width: var(--slot-size); height: var(--slot-size);
+  display: flex; align-items: center; justify-content: center;
+}
+.inv-result-slot::before {
+  content: "";
+  width: 21px; height: 21px;
+  border: 2px solid rgba(255,255,255,0.35);
+}
+
+.inv-storage {
+  display: grid;
+  grid-template-columns: repeat(9, var(--slot-size));
+  gap: 2px;
+  padding: 6px;
+  background: rgba(0,0,0,0.12);
+  border: 2px solid var(--mc-shadow);
+}
+.inv-hotbar {
+  display: flex;
+  gap: 2px;
+  padding: 6px;
+  margin-top: 2px;
+  background: rgba(0,0,0,0.12);
+  border: 2px solid var(--mc-shadow);
+}
+.inv-offhand-wrap { justify-content: flex-start; }
+.inv-offhand {
+  width: var(--slot-size); height: var(--slot-size);
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* silhouette du personnage */
+.inv-character { position: relative; width: 54px; height: 126px; margin: 0; flex: 0 0 auto; }
+.char-head { position: absolute; top: 0; left: 13px; width: 28px; height: 28px; background: #caa07a; border: 2px solid #000; }
+.char-head::after { content: ""; position: absolute; top: 6px; left: 4px; width: 8px; height: 8px; background: #3a2a1a; box-shadow: 12px 0 0 #3a2a1a; }
+.char-body { position: absolute; top: 30px; left: 9px; width: 36px; height: 48px; background: #2f6fb0; border: 2px solid #000; }
+.char-arm  { position: absolute; top: 30px; left: -3px; width: 12px; height: 42px; background: #2f6fb0; border: 2px solid #000; }
+.char-leg  { position: absolute; top: 78px; left: 13px; width: 28px; height: 42px; background: #3a3a55; border: 2px solid #000; }
+
+/* ===================== CURSEUR D'OBJET / TOAST ===================== */
+.cursor-item {
+  position: fixed;
+  width: 54px; height: 54px;
+  pointer-events: none;
+  z-index: 999;
+  display: none;
+  transform: translate(-50%, -50%);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.6));
+}
+.cursor-item .count {
+  position: absolute; right: -2px; bottom: -4px;
+  font-size: 18px; color: #fff; text-shadow: 2px 2px 0 #000;
+}
+.toast {
+  position: fixed;
+  left: 50%; bottom: 90px;
+  transform: translateX(-50%) translateY(18px);
+  background: rgba(0,0,0,0.8);
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2);
+  color: #fff;
+  font-size: 18px;
+  padding: 9px 18px;
+  text-shadow: 2px 2px 0 #000;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===================== RESPONSIVE ===================== */
+@media (min-width: 768px) {
+  .game-title { font-size: 63px; }
+  .title-sub { font-size: 27px; }
+}
+@media (min-width: 1200px) {
+  .game-title { font-size: 90px; }
+  .title-sub { font-size: 27px; }
+}
+@media (max-width: 620px) {
+  :root { --slot-size: 36px; --row: 18px; }
+  .mc-btn, .opt-toggle, .server-name, .server-sub, .server-ping { font-size: 18px; padding: 9px 6px; }
+  .game-title { font-size: 36px; }
+  .hearts, .food { width: 189px; }
+  .inv-window { padding: 9px; gap: 9px; }
+}

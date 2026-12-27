@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>MATCHLY — Matchly Edition</title>
+  <link rel="stylesheet" href="fonts.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===================== MENU PRINCIPAL ===================== -->
+  <section id="screen-menu" class="screen active">
+    <div class="panorama" id="panorama"></div>
+    <div class="vignette"></div>
+
+    <h1 class="game-title">MATCHLY<span class="title-sub">Matchly Edition</span></h1>
+    <div class="splash" id="splash">Jeu de cave !</div>
+
+    <nav class="menu-panel">
+      <button class="mc-btn" data-action="singleplayer">Jouer en solo</button>
+      <button class="mc-btn" data-action="multiplayer">Multijoueur</button>
+      <button class="mc-btn" data-action="realms">Realms</button>
+      <button class="mc-btn" data-action="options">Options</button>
+      <button class="mc-btn" data-action="quit">Quitter</button>
+    </nav>
+
+    <button class="lang-button" data-action="lang">Langue&nbsp;: Français</button>
+
+    <div class="menu-footer">
+      <div class="footer-brand">Matchly&nbsp;Studios</div>
+      <div class="footer-version" id="footerVersion">Matchly v0.1 · Java Edition</div>
+      <div class="footer-copy">Ne pas distribuer — démo d’interface</div>
+    </div>
+  </section>
+
+  <!-- ===================== JEU (HUD) ===================== -->
+  <section id="screen-game" class="screen">
+    <div class="world"></div>
+    <div class="crosshair"></div>
+    <div class="hud">
+      <div class="hud-left">
+        <div class="hearts" id="hearts"></div>
+        <div class="armor" id="armor"></div>
+      </div>
+      <div class="hud-right">
+        <div class="food" id="food"></div>
+      </div>
+      <div class="hud-bottom">
+        <div class="xp-wrap"><div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div></div>
+        <div class="hotbar" id="hotbar"></div>
+      </div>
+      <div class="hud-hint">E&nbsp;: inventaire · Échap&nbsp;: pause · 1-9&nbsp;: emplacement · molette&nbsp;: défiler</div>
+    </div>
+  </section>
+
+  <!-- ===================== PAUSE ===================== -->
+  <section id="screen-pause" class="screen overlay">
+    <div class="dialog">
+      <h2 class="panel-title">Jeu en pause</h2>
+      <button class="mc-btn" data-action="resume">Reprendre</button>
+      <button class="mc-btn" data-action="options">Options</button>
+      <button class="mc-btn" data-action="quit-title">Sauvegarder et quitter</button>
+    </div>
+  </section>
+
+  <!-- ===================== INVENTAIRE ===================== -->
+  <section id="screen-inventory" class="screen overlay">
+    <div class="inv-window">
+      <div class="inv-player">
+        <div class="inv-section-label">Équipement</div>
+        <div class="inv-top">
+          <div class="inv-armor" id="invArmor"></div>
+          <div class="inv-character">
+            <div class="char-body"></div>
+            <div class="char-head"></div>
+            <div class="char-arm"></div>
+            <div class="char-leg"></div>
+          </div>
+        </div>
+        <div class="inv-section-label">Fabrication</div>
+        <div class="inv-craft-row">
+          <div class="inv-craft" id="invCraft"></div>
+          <div class="craft-arrow"></div>
+          <div class="inv-result-slot" id="invResult"></div>
+        </div>
+      </div>
+
+      <div class="inv-main">
+        <div class="inv-section-label">Inventaire</div>
+        <div class="inv-storage" id="invStorage"></div>
+        <div class="inv-section-label">Raccourcis</div>
+        <div class="inv-hotbar" id="invHotbar"></div>
+      </div>
+
+      <div class="inv-offhand-wrap">
+        <div class="inv-section-label">Main gauche</div>
+        <div class="inv-offhand" id="invOffhand"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MULTIJOUEUR ===================== -->
+  <section id="screen-multiplayer" class="screen overlay">
+    <div class="dialog dialog-wide">
+      <h2 class="panel-title">Multijoueur</h2>
+      <div class="server-list" id="serverList"></div>
+      <div class="dialog-actions">
+        <button class="mc-btn mc-btn-sm" data-action="add-server">Ajouter un serveur</button>
+        <button class="mc-btn mc-btn-sm" data-action="refresh">Actualiser</button>
+      </div>
+      <button class="mc-btn" data-action="back">Retour au menu</button>
+    </div>
+  </section>
+
+  <!-- ===================== OPTIONS ===================== -->
+  <section id="screen-options" class="screen overlay">
+    <div class="dialog dialog-wide">
+      <h2 class="panel-title">Options</h2>
+      <div class="options-list" id="optionsList"></div>
+      <button class="mc-btn" data-action="back">Terminé</button>
+    </div>
+  </section>
+
+  <!-- curseur d'objet (inventaire) -->
+  <div id="cursorItem" class="cursor-item"></div>
+  <!-- bandeau de notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="blocks.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
