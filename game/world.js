@@ -619,7 +619,7 @@
     if (chunk.blocks[offset] === id) return false;
     chunk.blocks[offset] = id;
     chunk.dirty = true;
-    if (id !== 0 && id + 1 > chunk.maxY) chunk.maxY = id + 1;
+    if (id !== 0 && y + 1 > chunk.maxY) chunk.maxY = y + 1;
     // les morceaux voisins doivent être remaillés si le bloc touche une frontière
     if (lx === 0) this.markDirty(cx - 1, cz);
     if (lx === CHUNK_X - 1) this.markDirty(cx + 1, cz);

@@ -249,10 +249,12 @@
             const face = FACES[f];
             const neighbor = at(x + face.dir[0], wy + face.dir[1], z + face.dir[2]);
             if (OPAQUE[neighbor]) continue;
-            // pas de face entre deux blocs identiques translucides
-            if (group === 2 && neighbor === id) continue;
-            // une plante cache la face du bloc qu'elle recouvre
-            if (CROSS[neighbor]) continue;
+            // pas de face entre deux blocs identiques translucides ni entre
+            // deux blocs d'eau voisins : ces faces ne se voient jamais, et
+            // dans un océan elles font exploser le nombre de sommets
+            if ((group === 2 || group === 3) && neighbor === id) continue;
+            // une plante (herbe, fleur) ne remplit pas le cube : la face
+            // du bloc dessous reste visible, sinon on voit à travers le sol
 
             if (vertexCount + 4 > capacity) grow();
             const faceStart = vertexCount;
