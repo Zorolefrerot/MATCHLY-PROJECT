@@ -52,6 +52,17 @@ try {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 
+// ---------- diagnostic WebGL : capturer les erreurs de shader ----------
+renderer.debug.checkShaderErrors = true;
+renderer.debug.onShaderError = (gl, program, shaderLog) => {
+  const msg = 'Erreur de shader WebGL :\n' + shaderLog;
+  showFatal(msg);
+};
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  showFatal('Contexte WebGL perdu. Rechargez la page (Ctrl/Cmd+Shift+R).');
+}, false);
+
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.5, 2000);
 camera.position.set(WORLD_SIZE / 2, 90, WORLD_SIZE / 2);
