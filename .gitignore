@@ -21,3 +21,6 @@
 
 # Info de build du web service AI Civilization 3D (générée par npm run build)
 /civilization/build-info.json
+
+# Info de build générée par les tests (build-info.json généré localement)
+/civilization/tests/build-info.json
