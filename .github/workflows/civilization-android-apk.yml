@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - arena/a68b9085-matchly-project
+      - arena/b37c6f09-matchly-project
     paths:
       - 'civilization/**'
       - '.github/workflows/civilization-android-apk.yml'
