@@ -427,6 +427,50 @@ test('le cycle jour/nuit avance et les particules se déclenchent', async () => 
   close(window);
 });
 
+test('les options graphiques s’appliquent au rendu', async () => {
+  const { window, doc } = await launch();
+  const game = await startGame(window, doc);
+  click(window, doc.querySelector('[data-action="options"]'));
+  await new Promise((r) => setTimeout(r, 80));
+  assert.ok(doc.querySelector("#screen-options").classList.contains("active"));
+
+  // qualité basse : le renderer doit suivre
+  const choices = doc.querySelectorAll("#optionsList .opt-choice");
+  assert.ok(choices.length >= 4, "les choix de qualité sont absents");
+  const low = [...choices].find((b) => b.textContent === "Basse");
+  assert.ok(low, "le choix « Basse » est absent");
+  click(window, low);
+  assert.equal(game.renderer.quality, "low", "la qualité ne change pas");
+
+  // distance d'affichage
+  const range = doc.querySelector("#optionsList .opt-range");
+  assert.ok(range, "le réglage de distance est absent");
+  range.value = "8";
+  range.dispatchEvent(new window.Event("input", { bubbles: true }));
+  assert.equal(game.renderer.renderDistance, 8, "la distance d’affichage ne change pas");
+
+  // champ de vision
+  const ranges = doc.querySelectorAll("#optionsList .opt-range");
+  const fov = ranges[1];
+  fov.value = "95";
+  fov.dispatchEvent(new window.Event("input", { bubbles: true }));
+  assert.ok(Math.abs(game.renderer.fov - 95 * Math.PI / 180) < 0.001, "le champ de vision ne change pas");
+  close(window);
+});
+
+test('les panneaux d’exploration sont renseignés', async () => {
+  const { window, doc } = await launch();
+  await startGame(window, doc);
+  await new Promise((r) => setTimeout(r, 500));
+  const info = doc.querySelector("#exploreInfo");
+  const stats = doc.querySelector("#exploreStats");
+  assert.match(info.textContent, /x \d+/, "la position n’est pas affichée");
+  assert.match(stats.textContent, /fps/, "les statistiques ne sont pas affichées");
+  assert.match(info.textContent, /plaines|forêt|désert|montagnes|neige|plage|océan/i,
+    "le biome n’est pas nommé");
+  close(window);
+});
+
 test('la pause et l’Atelier ne perturbent pas le jeu', async () => {
   const { window, doc } = await launch();
   await startGame(window, doc);

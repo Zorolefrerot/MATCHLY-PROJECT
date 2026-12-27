@@ -14,7 +14,8 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
   const CHUNK_SIZE = 16;
-  const MESH_BUDGET = 2;          // morceaux remaillés par image (évite les à-coups)
+  const MESH_TIME_BUDGET = 6;     // ms de génération/maillage par image
+  const MESH_MIN_CHUNKS = 1;      // au moins un morceau par image (évite les blocages)
 
   const state = {
     world: null,
@@ -49,7 +50,9 @@
       ? window.matchMedia("(pointer: coarse)").matches
       : ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
     const cores = navigator.hardwareConcurrency || 4;
-    if (touch || cores <= 4) return "medium";
+    const memory = navigator.deviceMemory || 4;
+    if (touch && (cores <= 4 || memory <= 3)) return "low";
+    if (touch || cores <= 4 || memory <= 4) return "medium";
     return "high";
   }
 
@@ -235,7 +238,15 @@
     }
   }
 
-  /** Charge et remaille les morceaux autour du joueur, avec un budget par image. */
+  /**
+   * Charge et remaille les morceaux autour du joueur.
+   *
+   * Le budget est exprimé en millisecondes et non en nombre de
+   * morceaux : sur un téléphone lent, générer trois morceaux peut
+   * prendre 60 ms et faire saccader l'image. On travaille donc tant
+   * qu'on reste sous le budget, et au moins un morceau par image
+   * pour ne jamais rester bloqué.
+   */
   function updateChunks(dt) {
     const world = state.world;
     const engine = state.engine;
@@ -251,33 +262,37 @@
       }
     }
 
+    const started = performance.now();
+    let done = 0;
+    const overBudget = () => done >= MESH_MIN_CHUNKS &&
+      performance.now() - started > MESH_TIME_BUDGET;
+
     // 1) remaillage des morceaux déjà générés mais modifiés
-    let budget = MESH_BUDGET;
     for (const chunk of world.chunks.values()) {
-      if (budget <= 0) break;
+      if (overBudget()) break;
       if (!chunk.dirty) continue;
       chunk.dirty = false;
       const mesh = global.MCMesher.buildChunkMesh(chunk, (x, y, z) => world.blockAt(x, y, z));
       state.renderer.uploadChunk(chunk, mesh);
-      budget--;
+      done++;
     }
 
     // 2) génération des morceaux manquants, du plus proche au plus lointain
-    //    (on ne génère que ce que le budget permet : sinon le jeu saccade)
-    if (budget > 0) {
+    if (!overBudget()) {
       const candidates = [];
       world.forEachChunkInRadius(player.x, player.z, radius, (chunkX, chunkZ, item) => {
         if (!world.hasChunk(chunkX, chunkZ)) candidates.push(item);
       });
       for (const item of candidates) {
-        if (budget <= 0) break;
+        if (overBudget()) break;
         const chunk = world.getChunk(item.cx, item.cz);
         chunk.dirty = false;
         const mesh = global.MCMesher.buildChunkMesh(chunk, (x, y, z) => world.blockAt(x, y, z));
         state.renderer.uploadChunk(chunk, mesh);
-        budget--;
+        done++;
       }
     }
+    state.chunkWork = done;
   }
 
   /**
@@ -471,9 +486,13 @@
 
   function updateFlyButton() {
     const button = $("#touchFly");
-    if (button && state.engine) {
-      button.classList.toggle("active", state.engine.player.flying);
-    }
+    const flying = state.engine && state.engine.player.flying;
+    if (button) button.classList.toggle("active", !!flying);
+    // en vol, le bouton du haut sert à monter : on le signale
+    const controls = $("#touchControls");
+    if (controls) controls.classList.toggle("flying", !!flying);
+    const jump = $("#touchJump");
+    if (jump) jump.textContent = flying ? "▲" : "▲";
   }
 
   function bindTouch(canvas) {

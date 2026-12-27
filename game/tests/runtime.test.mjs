@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { createContext } from './helpers/webgl-stub.mjs';
+import parseGLSL from 'glsl-parser';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GAME = join(HERE, '..');
@@ -253,6 +254,36 @@ test('chaque uniforme et attribut des shaders est bien branché', () => {
         `location ${entry.name}.${name} branchée mais absente du shader`);
     }
   }
+});
+
+test('les shaders sont du GLSL valide', () => {
+  // Un vrai analyseur GLSL ES : une faute de syntaxe dans un shader
+  // fait échouer la compilation sur le téléphone du joueur, et rien
+  // ne le signalerait avant.
+  const renderer = makeRenderer({ quality: 'high' });
+  const programs = [
+    ['monde', renderer.program],
+    ['ciel', renderer.skyProgram],
+    ['profondeur', renderer.depthProgram],
+    ['fissure', renderer.crackProgram],
+    ['particules', renderer.spriteProgram],
+  ];
+  for (const [name, program] of programs) {
+    assert.ok(program, `programme ${name} absent`);
+    for (const shader of program.shaders) {
+      assert.doesNotThrow(() => parseGLSL(shader.source),
+        `le shader ${name} ne compile pas : ${shader.source.slice(0, 120)}`);
+    }
+  }
+});
+
+test('la variante d’ombres filtrées (4 taps) est valide', () => {
+  // le fragment shader est recompilé avec quatre prises d’échantillon
+  const renderer = makeRenderer({ quality: 'high' });
+  const fragment = renderer.program.shaders.find((s) => /gl_FragColor/.test(s.source));
+  assert.ok(fragment, 'le fragment shader du monde est introuvable');
+  assert.match(fragment.source, /lit \+=/, 'les prises d’échantillon sont absentes');
+  assert.doesNotThrow(() => parseGLSL(fragment.source));
 });
 
 test('le renderer n’utilise aucune location inexistante', () => {

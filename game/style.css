@@ -333,6 +333,12 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
 #touchFly      { grid-column: 3; grid-row: 1; }
 #touchMine     { grid-column: 2; grid-row: 2; }
 #touchJump     { grid-column: 3; grid-row: 2; width: 74px; height: 74px; font-size: 32px; }
+/* en vol, les boutons haut et bas pilotent l'altitude */
+.touch-controls.flying #touchJump,
+.touch-controls.flying #touchFlyDown {
+  background: rgba(70, 120, 190, 0.5);
+  border-color: rgba(160, 200, 255, 0.7);
+}
 body:not(.touch-mode) .touch-controls { display: none; }
 
 /* ---------- écran de chargement ---------- */

@@ -33,7 +33,7 @@
     medium: {
       name: "Moyen",
       shadows: true, shadowSize: 512, pcf: 1,
-      renderDistance: 4, pixelRatio: 1, clouds: true, particles: 0.75,
+      renderDistance: 4, pixelRatio: 1.25, clouds: true, particles: 0.75,
     },
     high: {
       name: "Élevé",
