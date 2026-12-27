@@ -370,11 +370,72 @@
     renderHotbar(); blip(480, 0.02);
   }, { passive: false });
 
-  /* curseur d'objet qui suit la souris dans l'inventaire */
-  document.addEventListener("mousemove", (e) => {
+  /* curseur d'objet qui suit la souris (et le doigt) dans l'inventaire */
+  document.addEventListener("mousemove", (e) => moveCursorTo(e.clientX, e.clientY));
+  document.addEventListener("touchmove", (e) => {
+    if (!held) return;
+    const t = e.touches[0];
+    if (t) moveCursorTo(t.clientX, t.clientY);
+    e.preventDefault();
+  }, { passive: false });
+
+  function moveCursorTo(x, y) {
     const cur = $("#cursorItem");
-    if (cur.style.display === "block") { cur.style.left = e.clientX + "px"; cur.style.top = e.clientY + "px"; }
-  });
+    if (cur.style.display === "block") { cur.style.left = x + "px"; cur.style.top = y + "px"; }
+  }
+
+  /* ---------- tactile : balayage de la barre d'actions ---------- */
+  let swipeStartX = null;
+  const hotbarEl = $("#hotbar");
+  hotbarEl.addEventListener("touchstart", (e) => {
+    swipeStartX = e.touches[0] ? e.touches[0].clientX : null;
+  }, { passive: true });
+  hotbarEl.addEventListener("touchend", (e) => {
+    if (swipeStartX == null) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - swipeStartX;
+    swipeStartX = null;
+    if (Math.abs(dx) > 24) {
+      state.selected = (state.selected + (dx < 0 ? 1 : -1) + 9) % 9;
+      renderHotbar();
+      blip(480, 0.02);
+    }
+  }, { passive: true });
+
+  /* ---------- plein écran ---------- */
+  function toggleFullscreen() {
+    const el = document.documentElement;
+    const d = window.document;
+    if (!d.fullscreenElement && !d.webkitFullscreenElement) {
+      (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el);
+    } else {
+      (d.exitFullscreen || d.webkitExitFullscreen || function () {}).call(d);
+    }
+  }
+  $("#fsButton").addEventListener("click", (e) => { e.stopPropagation(); toggleFullscreen(); blip(600, 0.05); });
+
+  /* ---------- ajustement des panneaux à l'écran ---------- */
+  function fitPanels() {
+    $$(".inv-window, .dialog").forEach((panel) => {
+      panel.style.transform = "";
+      const r = panel.getBoundingClientRect();
+      const maxW = window.innerWidth - 12;
+      const maxH = window.innerHeight - 12;
+      const s = Math.min(1, maxW / r.width, maxH / r.height);
+      if (s < 1) {
+        panel.style.transformOrigin = "center top";
+        panel.style.transform = "scale(" + s.toFixed(3) + ")";
+        panel.style.marginBottom = ((r.height * s - r.height) + "px");
+      } else {
+        panel.style.marginBottom = "";
+      }
+    });
+  }
+  window.addEventListener("resize", fitPanels);
+  window.addEventListener("orientationchange", () => setTimeout(fitPanels, 250));
+  const _openOverlay = openOverlay;
+  openOverlay = function (id, back) { _openOverlay(id, back); setTimeout(fitPanels, 0); };
 
   /* ---------------- démarrage ---------------- */
   function init() {

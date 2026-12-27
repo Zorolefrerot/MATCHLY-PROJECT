@@ -31,6 +31,20 @@ python3 -m http.server 8123     # puis ouvrir http://localhost:8123/game/
 | Molette | Faire défiler la barre d'actions |
 | Clic gauche sur un slot | Prendre / poser / échanger un objet |
 
+## Sur téléphone (Android / iOS)
+
+L'interface s'adapte automatiquement aux écrans tactiles :
+
+- **Barre d'actions** : balayez horizontalement pour changer d'emplacement
+- **Inventaire** : touchez un slot pour prendre un objet, puis touchez un autre
+  slot pour le poser ou l'échanger — l'objet suit votre doigt
+- **Bouton ⛶** (haut à droite en jeu) : passe en plein écran
+- Les panneaux se rétrécissent automatiquement s'ils dépassent la largeur
+  de l'écran ; les écrans superposés deviennent défilables
+
+La grille d'inventaire (9 colonnes) et la barre d'action sont redimensionnées
+sous 620 px de large pour tenir dans un écran de 360 px.
+
 ## Textures disponibles
 
 Blocs : `grass`, `dirt`, `stone`, `sand`, `gravel`, `obsidian`, `planks`, `log`,

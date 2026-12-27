@@ -16,6 +16,7 @@
   --btn-hover-text: #ffffa0;
 
   --slot-size: 54px;
+  --icon-size: 21px;            /* cœurs / faim */
   --row: 18px;                  /* taille de texte de base */
 }
 
@@ -234,10 +235,10 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
 .hud { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .hud-left  { position: absolute; left: 9px;  bottom: 81px; }
 .hud-right { position: absolute; right: 9px; bottom: 81px; }
-.hearts, .food, .armor { display: flex; flex-wrap: wrap; width: 189px; }
+.hearts, .food, .armor { display: flex; flex-wrap: wrap; width: calc(10 * var(--icon-size)); }
 .food { justify-content: flex-end; }
-.armor { width: 81px; margin-bottom: 4px; }
-.hearts img, .food img, .armor img { width: 21px; height: 21px; display: block; }
+.armor { width: calc(4 * var(--icon-size)); margin-bottom: 4px; }
+.hearts img, .food img, .armor img { width: var(--icon-size); height: var(--icon-size); display: block; }
 
 .hud-bottom {
   position: absolute;
@@ -426,6 +427,7 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
   color: var(--mc-text-dark);
   text-shadow: 1px 1px 0 rgba(255,255,255,0.5);
   margin: 0 0 6px 2px;
+  white-space: nowrap;
 }
 .inv-player, .inv-main, .inv-offhand-wrap { display: flex; flex-direction: column; }
 .inv-player { align-items: center; }
@@ -503,6 +505,29 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
 .char-arm  { position: absolute; top: 30px; left: -3px; width: 12px; height: 42px; background: #2f6fb0; border: 2px solid #000; }
 .char-leg  { position: absolute; top: 78px; left: 13px; width: 28px; height: 42px; background: #3a3a55; border: 2px solid #000; }
 
+/* ---------- bouton plein écran ---------- */
+.fs-button {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 45px;
+  height: 45px;
+  background: rgba(0,0,0,0.4);
+  border: 2px solid #000;
+  border-top-color: #6b6b6b;
+  border-left-color: #6b6b6b;
+  padding: 0;
+  cursor: pointer;
+  z-index: 6;
+  /* icône « coins » dessinée en pixel art (4 coins d'un cadre) */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='4' height='2' fill='%23ffffff'/%3E%3Crect x='0' y='0' width='2' height='4' fill='%23ffffff'/%3E%3Crect x='5' y='0' width='4' height='2' fill='%23ffffff'/%3E%3Crect x='7' y='0' width='2' height='4' fill='%23ffffff'/%3E%3Crect x='0' y='7' width='4' height='2' fill='%23ffffff'/%3E%3Crect x='0' y='5' width='2' height='4' fill='%23ffffff'/%3E%3Crect x='5' y='7' width='4' height='2' fill='%23ffffff'/%3E%3Crect x='7' y='5' width='2' height='4' fill='%23ffffff'/%3E%3C/svg%3E");
+  background-size: 21px 21px;
+  background-repeat: no-repeat;
+  background-position: center;
+  image-rendering: pixelated;
+}
+.fs-button:active { background: rgba(0,0,0,0.7); }
+
 /* ===================== CURSEUR D'OBJET / TOAST ===================== */
 .cursor-item {
   position: fixed;
@@ -547,10 +572,64 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
   .game-title { font-size: 90px; }
   .title-sub { font-size: 27px; }
 }
+
+/* ---------- écrans tactiles (téléphones Android) ---------- */
 @media (max-width: 620px) {
-  :root { --slot-size: 36px; --row: 18px; }
-  .mc-btn, .opt-toggle, .server-name, .server-sub, .server-ping { font-size: 18px; padding: 9px 6px; }
-  .game-title { font-size: 36px; }
-  .hearts, .food { width: 189px; }
-  .inv-window { padding: 9px; gap: 9px; }
+  :root { --slot-size: 34px; --icon-size: 17px; --row: 18px; }
+
+  .game-title { font-size: 36px; letter-spacing: 2px; }
+  .title-sub { font-size: 18px; margin-top: 6px; }
+  .splash { font-size: 18px; top: 2%; right: 4%; max-width: 180px; }
+  .menu-panel { width: min(92vw, 306px); top: 30%; }
+  .mc-btn { padding: 15px 10px; }            /* cibles tactiles plus grandes */
+  .lang-button { font-size: 18px; padding: 9px 12px; }
+  .menu-footer { font-size: 18px; }
+  .footer-copy, .footer-version { display: none; }
+
+  /* HUD compact */
+  .hud-left, .hud-right { bottom: 66px; }
+  .hud-left { left: 4px; }
+  .hud-right { right: 4px; }
+  .hud-hint { display: none; }                /* pas de clavier sur mobile */
+  .xp-wrap { width: 120px; }
+  .xp-bar { height: 7px; }
+  .hotbar { gap: 2px; padding: 2px; }
+  .hotbar .slot { width: var(--slot-size); height: var(--slot-size); }
+  .slot .item { inset: 6%; }
+  .slot .count { font-size: 18px; }
+  .crosshair { width: 18px; height: 18px; }
+
+  /* inventaire : colonnes empilées (équipement + main gauche sur la 1re ligne) */
+  .inv-window { padding: 9px; gap: 12px; }
+  .inv-offhand-wrap { order: 2; min-width: 108px; }
+  .inv-main { order: 3; }
+  .inv-storage { grid-template-columns: repeat(9, var(--slot-size)); gap: 1px; padding: 3px; }
+  .inv-hotbar { gap: 1px; padding: 3px; }
+  .inv-craft { grid-template-columns: repeat(2, var(--slot-size)); gap: 1px; padding: 3px; }
+  .inv-character { transform: scale(0.85); transform-origin: top left; margin-bottom: -18px; }
+  .inv-section-label { font-size: 18px; white-space: nowrap; }
+  .cursor-item { width: 42px; height: 42px; }
+
+  /* écrans superposés : défilables */
+  .screen.overlay { overflow: auto; padding: 9px 0; align-items: flex-start; }
+  .dialog { padding: 18px 18px; width: min(94vw, 360px); }
+  .server-list { max-height: none; }
+  .opt-range { width: 120px; }
+  .opt-row { flex-wrap: wrap; }
 }
+
+/* ---------- très petits écrans ---------- */
+@media (max-width: 380px) {
+  :root { --slot-size: 30px; --icon-size: 15px; }
+  .game-title { font-size: 27px; }
+  .menu-panel { width: 92vw; }
+  .inv-window { padding: 6px; gap: 9px; }
+  .inv-storage { gap: 0; padding: 3px; }
+}
+
+/* ---------- tactile : pas de menu contextuel ni de zoom double ---------- */
+@media (pointer: coarse) {
+  .slot { cursor: default; }
+  .mc-btn:active { transform: translate(1px, 1px); }
+}
+* { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
