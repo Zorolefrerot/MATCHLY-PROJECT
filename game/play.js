@@ -16,6 +16,7 @@
   const CHUNK_SIZE = 16;
   const MESH_TIME_BUDGET = 6;     // ms de génération/maillage par image
   const MESH_MIN_CHUNKS = 1;      // au moins un morceau par image (évite les blocages)
+  const MESH_MAX_CHUNKS = 3;      // et jamais plus de trois : pas de saccade
 
   const state = {
     world: null,
@@ -41,6 +42,26 @@
   };
 
   global.MATCHLY_GAME = state;
+
+  /* ---------------- graine du monde ---------------- */
+
+  /** Lit la graine imposée dans l'URL (?seed=1234) ou dans la variable globale. */
+  function readSeed() {
+    try {
+      if (global.MATCHLY_SEED !== undefined && global.MATCHLY_SEED !== null) {
+        return (Number(global.MATCHLY_SEED) >>> 0);
+      }
+      if (global.location && global.location.search) {
+        const value = new URLSearchParams(global.location.search).get("seed");
+        if (value !== null && value !== "" && !Number.isNaN(Number(value))) {
+          return (Number(value) >>> 0);
+        }
+      }
+    } catch (error) {
+      /* pas d'URL exploitable : on garde une graine aléatoire */
+    }
+    return null;
+  }
 
   /* ---------------- qualité ---------------- */
 
@@ -72,7 +93,10 @@
     if (overlay) overlay.classList.add("active");
     try {
       setLoading(0.05, "Initialisation du moteur");
-      const seed = (Math.random() * 0xffffffff) >>> 0;
+      // la graine peut être imposée (?seed=1234) : utile pour retrouver
+      // un monde précis, et pour les tests automatiques
+      const requested = readSeed();
+      const seed = requested === null ? (Math.random() * 0xffffffff) >>> 0 : requested;
       state.quality = detectQuality();
       state.world = new global.MCWorld.World(seed);
       state.engine = new global.MCEngine.GameEngine(state.world, {
@@ -264,8 +288,8 @@
 
     const started = performance.now();
     let done = 0;
-    const overBudget = () => done >= MESH_MIN_CHUNKS &&
-      performance.now() - started > MESH_TIME_BUDGET;
+    const overBudget = () => done >= MESH_MAX_CHUNKS ||
+      (done >= MESH_MIN_CHUNKS && performance.now() - started > MESH_TIME_BUDGET);
 
     // 1) remaillage des morceaux déjà générés mais modifiés
     for (const chunk of world.chunks.values()) {

@@ -158,6 +158,59 @@ test('la passe de fissures et le contour fonctionnent avec une cible', () => {
   assert.ok(gl.__state.drawCalls > before, 'la cible est bien dessinée');
 });
 
+test('l’atlas est cohérent avec les UV du shader', async () => {
+  // L'atlas est bordé (chaque cellule est entourée d'une bordure
+  // répliquée) pour autoriser les niveaux de détail. Si le shader et
+  // la construction de l'atlas ne partagent pas la même géométrie,
+  // toutes les textures sont décalées.
+  const draws = [];
+  const canvas = {
+    width: 0, height: 0,
+    getContext: () => ({
+      clearRect: () => {}, fillRect: () => {},
+      drawImage: (...args) => draws.push(args),
+      imageSmoothingEnabled: false,
+      fillStyle: "",
+    }),
+  };
+  // Node n'a pas Image : on en fournit une minimaliste pour que
+  // l'atlas soit réellement dessiné
+  const previousImage = globalThis.Image;
+  globalThis.Image = class {
+    set src(value) { this._src = value; if (this.onload) this.onload(); }
+    get src() { return this._src; }
+  };
+  let cells;
+  try {
+    cells = await MCRenderer.buildAtlas(canvas, { a: "x", b: "y" });
+  } finally {
+    if (previousImage === undefined) delete globalThis.Image;
+    else globalThis.Image = previousImage;
+  }
+
+  assert.equal(canvas.width, MCRenderer.ATLAS_COLS * MCRenderer.ATLAS_STRIDE);
+  assert.equal(canvas.height, MCRenderer.ATLAS_ROWS * MCRenderer.ATLAS_STRIDE);
+  const powerOfTwo = (v) => (v & (v - 1)) === 0;
+  assert.ok(powerOfTwo(canvas.width) && powerOfTwo(canvas.height),
+    'l’atlas doit rester en puissance de deux pour les niveaux de détail');
+
+  // le contenu de chaque cellule est dessiné au bon endroit
+  const cell = cells.a;
+  const x = cell.col * MCRenderer.ATLAS_STRIDE + MCRenderer.ATLAS_PAD;
+  const y = cell.row * MCRenderer.ATLAS_STRIDE + MCRenderer.ATLAS_PAD;
+  const center = draws.find((d) => d.length === 5 && d[1] === x && d[2] === y);
+  assert.ok(center, 'le contenu de la cellule n’est pas dessiné à la bonne place');
+  assert.equal(center[3], MCRenderer.TILE, 'la cellule doit faire la taille d’une tuile');
+  // la bordure répliquée est bien présente autour du contenu
+  const padded = draws.filter((d) => d.length === 9);
+  assert.ok(padded.length >= 8, 'la bordure de la cellule n’est pas dessinée');
+
+  // et le shader utilise la même formule
+  const shader = MCRenderer.WORLD_VERTEX_SHADER;
+  assert.match(shader, /aCell \* uAtlasStride \+ uAtlasPad \+ aUv \* uTileSize/,
+    'le shader n’utilise pas la géométrie de l’atlas bordé');
+});
+
 test('le cycle jour/nuit produit des valeurs cohérentes', () => {
   const sky = new MCSky.Sky(0.30);
   sky.update(1 / 60);

@@ -46,6 +46,8 @@ async function launch() {
     pretendToBeVisual: true,
     virtualConsole: vc,
     beforeParse(window) {
+      // graine fixe : le monde est identique à chaque exécution
+      window.MATCHLY_SEED = 4242;
       window.HTMLCanvasElement.prototype.getContext = function (kind) {
         if (kind === "webgl" || kind === "experimental-webgl") return gl;
         if (kind === "2d") return make2D();
@@ -106,14 +108,29 @@ function close(window) {
 
 async function startGame(window, doc) {
   click(window, doc.querySelector('[data-action="singleplayer"]'));
-  await new Promise((r) => setTimeout(r, 600));
+  await waitForWorld(window);
   return window.MATCHLY_GAME;
+}
+
+/**
+ * Attend que les premiers morceaux du monde soient prêts. On ne peut
+ * pas fixer de délai : la génération dépend de la machine.
+ */
+async function waitForWorld(window, minimum = 25, timeout = 20000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const game = window.MATCHLY_GAME;
+    if (game && game.world && game.world.chunks.size >= minimum) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
 }
 
 /* ---------------- tests ---------------- */
 
-test('l’interface se charge sans erreur JavaScript', async () => {
+test('l’interface se charge sans erreur JavaScript', async (t) => {
   const { window, errors } = await launch();
+  t.after(() => close(window));
   assert.equal(errors.length, 0, errors.slice(0, 3).join("\n"));
   assert.ok(window.MC, "MC n’est pas exposé");
   assert.ok(window.MCWorld, "le monde n’est pas exposé");
@@ -125,8 +142,9 @@ test('l’interface se charge sans erreur JavaScript', async () => {
   close(window);
 });
 
-test('les textures embarquées couvrent tous les blocs du monde', async () => {
+test('les textures embarquées couvrent tous les blocs du monde', async (t) => {
   const { window } = await launch();
+  t.after(() => close(window));
   const textures = window.MC.textures;
   const missing = [];
   for (const block of window.MCWorld.BLOCKS) {
@@ -139,8 +157,9 @@ test('les textures embarquées couvrent tous les blocs du monde', async () => {
   close(window);
 });
 
-test('l’écran de jeu démarre le monde 3D', async () => {
+test('l’écran de jeu démarre le monde 3D', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   const game = await startGame(window, doc);
   assert.ok(doc.querySelector("#screen-game").classList.contains("active"));
   assert.ok(game, "l’état du jeu est absent");
@@ -154,8 +173,9 @@ test('l’écran de jeu démarre le monde 3D', async () => {
   close(window);
 });
 
-test('le joueur se tient sur le sol au démarrage', async () => {
+test('le joueur se tient sur le sol au démarrage', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   const game = await startGame(window, doc);
   const engine = game.engine;
   const surface = game.world.surfaceY(
@@ -168,8 +188,9 @@ test('le joueur se tient sur le sol au démarrage', async () => {
   close(window);
 });
 
-test('la boucle de rendu produit de la géométrie', async () => {
+test('la boucle de rendu produit de la géométrie', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   const game = await startGame(window, doc);
   await new Promise((r) => setTimeout(r, 900));
   assert.ok(game.renderer.stats.triangles > 0, "aucun triangle rendu");
@@ -179,8 +200,9 @@ test('la boucle de rendu produit de la géométrie', async () => {
   close(window);
 });
 
-test('le canvas 3D et l’overlay paysage sont dans la page', async () => {
+test('le canvas 3D et l’overlay paysage sont dans la page', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   assert.ok(doc.querySelector("#gameCanvas"), "canvas 3D absent");
   assert.ok(doc.querySelector("#rotateOverlay"), "overlay paysage absent");
   assert.ok(doc.querySelector("#targetHint"), "indicateur de cible absent");
@@ -200,8 +222,9 @@ test('le canvas 3D et l’overlay paysage sont dans la page', async () => {
   close(window);
 });
 
-test('le clavier pilote le moteur', async () => {
+test('le clavier pilote le moteur', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   const engine = window.MATCHLY_GAME.engine;
   const before = { x: engine.player.x, z: engine.player.z };
@@ -217,8 +240,9 @@ test('le clavier pilote le moteur', async () => {
   close(window);
 });
 
-test('le vol se bascule au clavier et se pilote verticalement', async () => {
+test('le vol se bascule au clavier et se pilote verticalement', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   const engine = window.MATCHLY_GAME.engine;
 
@@ -242,8 +266,9 @@ test('le vol se bascule au clavier et se pilote verticalement', async () => {
   close(window);
 });
 
-test('le joystick tactile déplace le joueur', async () => {
+test('le joystick tactile déplace le joueur', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   const engine = window.MATCHLY_GAME.engine;
   const zone = doc.querySelector("#touchMoveZone");
@@ -263,8 +288,9 @@ test('le joystick tactile déplace le joueur', async () => {
   close(window);
 });
 
-test('la zone de regard tourne la caméra', async () => {
+test('la zone de regard tourne la caméra', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   const engine = window.MATCHLY_GAME.engine;
   const zone = doc.querySelector("#touchLookZone");
@@ -278,8 +304,9 @@ test('la zone de regard tourne la caméra', async () => {
   close(window);
 });
 
-test('les boutons tactiles commandent saut, vol, descente et minage', async () => {
+test('les boutons tactiles commandent saut, vol, descente et minage', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   const engine = window.MATCHLY_GAME.engine;
 
@@ -320,8 +347,9 @@ test('les boutons tactiles commandent saut, vol, descente et minage', async () =
   close(window);
 });
 
-test('le multitouch combine joystick et regard en même temps', async () => {
+test('le multitouch combine joystick et regard en même temps', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   const engine = window.MATCHLY_GAME.engine;
   const moveZone = doc.querySelector("#touchMoveZone");
@@ -342,8 +370,9 @@ test('le multitouch combine joystick et regard en même temps', async () => {
   close(window);
 });
 
-test('miner un bloc le fait disparaître', async () => {
+test('miner un bloc le fait disparaître', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   const game = await startGame(window, doc);
   const engine = game.engine;
   const world = game.world;
@@ -366,8 +395,9 @@ test('miner un bloc le fait disparaître', async () => {
   close(window);
 });
 
-test('on ne peut pas poser de bloc dans cette phase', async () => {
+test('on ne peut pas poser de bloc dans cette phase', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   const game = await startGame(window, doc);
   const engine = game.engine;
   const world = game.world;
@@ -381,8 +411,9 @@ test('on ne peut pas poser de bloc dans cette phase', async () => {
   close(window);
 });
 
-test('le masquage de l’interface bascule la classe', async () => {
+test('le masquage de l’interface bascule la classe', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   const button = doc.querySelector("#btnHideUi");
   const screen = doc.querySelector("#screen-game");
@@ -393,8 +424,9 @@ test('le masquage de l’interface bascule la classe', async () => {
   close(window);
 });
 
-test('l’écran de chargement disparaît une fois le monde prêt', async () => {
+test('l’écran de chargement disparaît une fois le monde prêt', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   const overlay = doc.querySelector("#loadingOverlay");
   assert.ok(overlay, "écran de chargement absent");
   await startGame(window, doc);
@@ -404,8 +436,9 @@ test('l’écran de chargement disparaît une fois le monde prêt', async () => 
   close(window);
 });
 
-test('le cycle jour/nuit avance et les particules se déclenchent', async () => {
+test('le cycle jour/nuit avance et les particules se déclenchent', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   const game = await startGame(window, doc);
   const before = game.sky.timeLabel;
   game.sky.update(0.5);
@@ -427,8 +460,9 @@ test('le cycle jour/nuit avance et les particules se déclenchent', async () => 
   close(window);
 });
 
-test('les options graphiques s’appliquent au rendu', async () => {
+test('les options graphiques s’appliquent au rendu', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   const game = await startGame(window, doc);
   click(window, doc.querySelector('[data-action="options"]'));
   await new Promise((r) => setTimeout(r, 80));
@@ -458,21 +492,23 @@ test('les options graphiques s’appliquent au rendu', async () => {
   close(window);
 });
 
-test('les panneaux d’exploration sont renseignés', async () => {
+test('les panneaux d’exploration sont renseignés', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   await new Promise((r) => setTimeout(r, 500));
   const info = doc.querySelector("#exploreInfo");
   const stats = doc.querySelector("#exploreStats");
-  assert.match(info.textContent, /x \d+/, "la position n’est pas affichée");
+  assert.match(info.textContent, /x -?\d+/, "la position n’est pas affichée");
   assert.match(stats.textContent, /fps/, "les statistiques ne sont pas affichées");
   assert.match(info.textContent, /plaines|forêt|désert|montagnes|neige|plage|océan/i,
     "le biome n’est pas nommé");
   close(window);
 });
 
-test('la pause et l’Atelier ne perturbent pas le jeu', async () => {
+test('la pause et l’Atelier ne perturbent pas le jeu', async (t) => {
   const { window, doc } = await launch();
+  t.after(() => close(window));
   await startGame(window, doc);
   doc.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   await new Promise((r) => setTimeout(r, 80));

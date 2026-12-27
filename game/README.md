@@ -38,8 +38,20 @@ qu'un relais IA qui garde la clé côté serveur.
 ```bash
 npm install        # jsdom, uniquement pour les tests d'interface
 npm start          # build + serveur sur http://localhost:3000
-npm test           # 60 tests (monde, rendu, interface, API)
+npm test           # 88 tests (monde, rendu, interface, API)
 ```
+
+### Graine du monde
+
+Le monde est tiré au sort à chaque partie. Pour retrouver **exactement** le
+même monde — partage d'une partie, reproduction d'un bug, comparaison de
+captures — on peut imposer la graine :
+
+- `http://localhost:3000/?seed=4242` dans l'adresse du navigateur ;
+- `MATCHLY_SEED=4242` dans l'environnement du serveur Node.
+
+La même graine produit toujours le même terrain, les mêmes biomes et les
+mêmes mines.
 
 ## Le monde
 
@@ -64,9 +76,19 @@ Un seul shader, trois passes par morceau :
 3. **translucide** — eau et verre, mélangés par alpha.
 
 Les textures sont regroupées dans un **atlas** construit à partir des SVG de
-`blocks.js`. Les UV portent la coordonnée locale de la face et la cellule
-d'atlas ; l'échantillonnage se fait au centre des texels, ce qui évite tout
-mélange entre cellules voisines.
+`blocks.js`. L'atlas est un carré en puissance de deux (512 × 512) : chaque
+cellule de 64 × 64 px contient une tuile de 32 × 32 px entourée d'une
+**bordure répliquée** de 16 px. Cette marge empêche les niveaux de détail
+(`LINEAR_MIPMAP_LINEAR`) de faire déborder la texture voisine dans la
+cellule, ce qui faisait scintiller le lointain. Les UV portent la coordonnée
+locale de la face et la cellule d'atlas ; l'échantillonnage suit exactement
+la même géométrie que la construction de l'atlas
+(`cellule × 64 + 16 + uv × 32`).
+
+Le streaming des morceaux est **temporel** : la boucle de jeu ne maillage
+au plus que trois morceaux par image et s'arrête dès que le budget de 6 ms
+est atteint. Le décor reste fluide, même quand le joueur traverse une zone
+entièrement nouvelle.
 
 ## Commandes
 

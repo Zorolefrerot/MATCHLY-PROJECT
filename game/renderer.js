@@ -20,6 +20,10 @@
   const ATLAS_COLS = 8;
   const ATLAS_ROWS = 8;         // 64 cellules : place pour toutes les textures
   const TILE = 32;              // résolution d'une texture dans l'atlas
+  // Bordure répliquée autour de chaque cellule : sans elle, les niveaux
+  // de détail font déborder la texture voisine dans la cellule.
+  const ATLAS_PAD = 16;
+  const ATLAS_STRIDE = TILE + ATLAS_PAD * 2;   // 64 : puissance de deux
   const CRACK_STAGES = 10;
 
   /* ---------------- niveaux de qualité ---------------- */
@@ -77,6 +81,8 @@ uniform mat4 uProjection;
 uniform mat4 uView;
 uniform mat4 uLightMatrix;
 uniform float uTileSize;
+uniform float uAtlasStride;
+uniform float uAtlasPad;
 uniform vec2 uAtlasSize;
 varying vec2 vUv;
 varying vec2 vLocalUv;
@@ -101,7 +107,7 @@ void main() {
   vLocalUv = aUv;
   vCell = aCell;
 
-  vec2 texel = aCell * uTileSize + 0.5 + aUv * (uTileSize - 1.0);
+  vec2 texel = aCell * uAtlasStride + uAtlasPad + aUv * uTileSize;
   vUv = texel / uAtlasSize;
 
   vShadow = uLightMatrix * world;
@@ -122,6 +128,8 @@ uniform float uShadowEnabled;
 uniform float uShadowTexel;
 uniform float uShadowStrength;
 uniform float uTileSize;
+uniform float uAtlasStride;
+uniform float uAtlasPad;
 uniform vec2 uAtlasSize;
 
 varying vec2 vUv;
@@ -155,7 +163,7 @@ void main() {
     // eau : la texture défile doucement dans sa cellule
     vec2 flow = vec2(sin(uTime * 0.6 + vWorld.z * 0.35) * 0.05, uTime * 0.035);
     vec2 local = fract(vLocalUv + flow);
-    vec2 texelPos = vCell * uTileSize + 0.5 + local * (uTileSize - 1.0);
+    vec2 texelPos = vCell * uAtlasStride + uAtlasPad + local * uTileSize;
     texel = texture2D(uAtlas, texelPos / uAtlasSize);
   } else {
     texel = texture2D(uAtlas, vUv);
@@ -398,9 +406,14 @@ void main() {
   function buildAtlas(canvas, textures) {
     const ctx = canvas.getContext("2d");
     const names = Object.keys(textures);
-    const rows = Math.max(ATLAS_ROWS, Math.ceil(names.length / ATLAS_COLS));
-    canvas.width = ATLAS_COLS * TILE;
-    canvas.height = rows * TILE;
+    let rows = Math.max(ATLAS_ROWS, Math.ceil(names.length / ATLAS_COLS));
+    // l'atlas doit rester en puissance de deux pour autoriser les
+    // niveaux de détail (WebGL 1 les refuse sur une texture NPOT)
+    let power = 1;
+    while (power < rows) power *= 2;
+    rows = power;
+    canvas.width = ATLAS_COLS * ATLAS_STRIDE;
+    canvas.height = rows * ATLAS_STRIDE;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const cells = {};
@@ -415,7 +428,7 @@ void main() {
         const index = names.indexOf(name);
         const col = index % ATLAS_COLS, row = Math.floor(index / ATLAS_COLS);
         ctx.fillStyle = "#888888";
-        ctx.fillRect(col * TILE, row * TILE, TILE, TILE);
+        ctx.fillRect(col * ATLAS_STRIDE + ATLAS_PAD, row * ATLAS_STRIDE + ATLAS_PAD, TILE, TILE);
         cells[name] = { col, row };
       };
 
@@ -430,8 +443,20 @@ void main() {
         const image = new Image();
         image.onload = () => {
           const col = index % ATLAS_COLS, row = Math.floor(index / ATLAS_COLS);
+          const ox = col * ATLAS_STRIDE, oy = row * ATLAS_STRIDE;
           ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(image, col * TILE, row * TILE, TILE, TILE);
+          // contenu
+          ctx.drawImage(image, ox + ATLAS_PAD, oy + ATLAS_PAD, TILE, TILE);
+          // bordure répliquée : les niveaux de détail ne doivent pas
+          // faire entrer la texture voisine dans la cellule
+          ctx.drawImage(image, 0, 0, TILE, 1, ox, oy, TILE, ATLAS_PAD);
+          ctx.drawImage(image, 0, TILE - 1, TILE, 1, ox, oy + ATLAS_PAD + TILE, TILE, ATLAS_PAD);
+          ctx.drawImage(image, 0, 0, 1, TILE, ox, oy + ATLAS_PAD, ATLAS_PAD, TILE);
+          ctx.drawImage(image, TILE - 1, 0, 1, TILE, ox + ATLAS_PAD + TILE, oy + ATLAS_PAD, ATLAS_PAD, TILE);
+          ctx.drawImage(image, 0, 0, 1, 1, ox, oy, ATLAS_PAD, ATLAS_PAD);
+          ctx.drawImage(image, TILE - 1, 0, 1, 1, ox + ATLAS_PAD + TILE, oy, ATLAS_PAD, ATLAS_PAD);
+          ctx.drawImage(image, 0, TILE - 1, 1, 1, ox, oy + ATLAS_PAD + TILE, ATLAS_PAD, ATLAS_PAD);
+          ctx.drawImage(image, TILE - 1, TILE - 1, 1, 1, ox + ATLAS_PAD + TILE, oy + ATLAS_PAD + TILE, ATLAS_PAD, ATLAS_PAD);
           cells[name] = { col, row };
           done();
         };
@@ -466,6 +491,11 @@ void main() {
     return Promise.all(jobs).then(() => canvas);
   }
 
+  /** Une taille est-elle une puissance de deux ? */
+  function isPowerOfTwo(value) {
+    return value > 0 && (value & (value - 1)) === 0;
+  }
+
   /** Couleur moyenne d'une cellule de l'atlas (utilisée par les particules). */
   function averageColors(canvas, cells) {
     const colors = {};
@@ -478,7 +508,8 @@ void main() {
     }
     for (const name in cells) {
       const cell = cells[name];
-      const x0 = cell.col * TILE, y0 = cell.row * TILE;
+      const x0 = cell.col * ATLAS_STRIDE + ATLAS_PAD;
+      const y0 = cell.row * ATLAS_STRIDE + ATLAS_PAD;
       let r = 0, g = 0, b = 0, count = 0;
       for (let y = 0; y < TILE; y += 2) {
         for (let x = 0; x < TILE; x += 2) {
@@ -582,6 +613,8 @@ void main() {
       lightMatrix: gl.getUniformLocation(this.program, "uLightMatrix"),
       atlas: gl.getUniformLocation(this.program, "uAtlas"),
       tileSize: gl.getUniformLocation(this.program, "uTileSize"),
+      atlasStride: gl.getUniformLocation(this.program, "uAtlasStride"),
+      atlasPad: gl.getUniformLocation(this.program, "uAtlasPad"),
       atlasSize: gl.getUniformLocation(this.program, "uAtlasSize"),
       alphaCutoff: gl.getUniformLocation(this.program, "uAlphaCutoff"),
       sunDir: gl.getUniformLocation(this.program, "uSunDir"),
@@ -757,8 +790,18 @@ void main() {
     this.atlasSize = [canvas.width, canvas.height];
     gl.bindTexture(gl.TEXTURE_2D, this.atlasTexture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    // Agrandissement net (style pixel-art), réduction lissée par les
+    // niveaux de détail : sans eux, le lointain scintille violemment.
+    const powerOfTwo = isPowerOfTwo(canvas.width) && isPowerOfTwo(canvas.height);
+    if (powerOfTwo && gl.generateMipmap) {
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    } else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.textureColors = averageColors(canvas, cells);
   };
 
@@ -1136,6 +1179,8 @@ void main() {
     const atlas = this.atlasSize || [ATLAS_COLS * TILE, ATLAS_ROWS * TILE];
     gl.uniform2f(loc.atlasSize, atlas[0], atlas[1]);
     gl.uniform1f(loc.tileSize, TILE);
+    gl.uniform1f(loc.atlasStride, ATLAS_STRIDE);
+    gl.uniform1f(loc.atlasPad, ATLAS_PAD);
     gl.uniform2f(loc.fogRange, this.fogNear, this.fogFar);
     gl.uniform3f(loc.sunDir, sunDir[0], sunDir[1], sunDir[2]);
     gl.uniform3f(loc.sunColor, sunColor[0], sunColor[1], sunColor[2]);
@@ -1352,6 +1397,6 @@ void main() {
     Renderer, buildAtlas, buildCrackTexture, averageColors,
     WORLD_VERTEX_SHADER, WORLD_FRAGMENT_SHADER, SKY_VERTEX_SHADER, SKY_FRAGMENT_SHADER,
     QUALITY_PRESETS, textureForFace, cubeVertices, outlineVertices,
-    ATLAS_COLS, ATLAS_ROWS, TILE, CRACK_STAGES,
+    ATLAS_COLS, ATLAS_ROWS, TILE, ATLAS_PAD, ATLAS_STRIDE, CRACK_STAGES,
   };
 })(typeof window !== "undefined" ? window : globalThis);
