@@ -893,14 +893,14 @@ export function makeAnimalMesh(species, def) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(def.size[0], def.size[1], def.size[2]),
-    new THREE.MeshLambertMaterial({ color: def.color })
+    new THREE.MeshBasicMaterial({ color: def.color })
   );
   body.position.y = def.size[1] / 2;
   g.add(body);
   if (species === 'cow' || species === 'horse' || species === 'deer' || species === 'goat') {
     const head = new THREE.Mesh(
       new THREE.BoxGeometry(0.4, 0.4, 0.5),
-      new THREE.MeshLambertMaterial({ color: def.color })
+      new THREE.MeshBasicMaterial({ color: def.color })
     );
     head.position.set(0, def.size[1] * 0.8, def.size[2] / 2 + 0.2);
     g.add(head);
@@ -908,7 +908,7 @@ export function makeAnimalMesh(species, def) {
   if (species === 'wolf' || species === 'bear' || species === 'dog') {
     const head = new THREE.Mesh(
       new THREE.BoxGeometry(0.4, 0.4, 0.5),
-      new THREE.MeshLambertMaterial({ color: def.color })
+      new THREE.MeshBasicMaterial({ color: def.color })
     );
     head.position.set(0, def.size[1] * 0.75, def.size[2] / 2 + 0.15);
     g.add(head);

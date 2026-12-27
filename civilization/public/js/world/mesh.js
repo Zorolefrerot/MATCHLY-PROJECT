@@ -28,7 +28,9 @@ export class WorldMesh {
     this.scene.add(this.group);
 
     this.boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    this.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    // MeshBasicMaterial : shader le plus simple, fonctionne sur tous les WebGL
+    // (y compris Android WebView où les shaders Lambert/Standard échouent parfois).
+    this.mat = new THREE.MeshBasicMaterial({ vertexColors: true });
     this.chunkMeshes = new Map(); // key -> InstancedMesh
     this.visibleKeys = new Set();
     this.viewRadius = 9; // chunks de rayon autour de la caméra
@@ -39,12 +41,10 @@ export class WorldMesh {
     // plan d'eau global
     this.waterGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 1, 1);
     this.waterGeo.rotateX(-Math.PI / 2);
-    this.waterMat = new THREE.MeshStandardMaterial({
+    this.waterMat = new THREE.MeshBasicMaterial({
       color: 0x2f6ea8,
       transparent: true,
       opacity: 0.82,
-      roughness: 0.35,
-      metalness: 0.1,
     });
     this.water = new THREE.Mesh(this.waterGeo, this.waterMat);
     this.water.position.set(WORLD_SIZE / 2, WATER_LEVEL, WORLD_SIZE / 2);
