@@ -313,6 +313,10 @@
       case "multiplayer": renderServers(); openOverlay("screen-multiplayer", "screen-menu"); break;
       case "realms": toast("Realms bientôt disponible"); break;
       case "options": renderOptions(); openOverlay("screen-options", $("#screen-game").classList.contains("active") ? "screen-pause" : "screen-menu"); break;
+      case "atelier":
+        if (window.MATCHLY_CREATOR) { window.MATCHLY_CREATOR.open(); sndClick(); }
+        else toast("L'Atelier n'est pas disponible");
+        break;
       case "quit": toast("Au revoir ! À bientôt sur Matchly."); break;
       case "lang": toast("Langue : Français (démo)"); break;
       case "resume": closeOverlay(); break;

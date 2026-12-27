@@ -528,6 +528,154 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
 }
 .fs-button:active { background: rgba(0,0,0,0.7); }
 
+/* ===================== ATELIER (création d'applications) ===================== */
+.atelier-window {
+  background: var(--mc-panel);
+  color: var(--mc-text-dark);
+  border: 2px solid var(--mc-black);
+  box-shadow:
+    inset 2px 2px 0 var(--mc-bevel-light),
+    inset -2px -2px 0 var(--mc-bevel-dark),
+    9px 9px 0 rgba(0,0,0,0.35);
+  width: min(96vw, 900px);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.atelier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 6px;
+  flex: 0 0 auto;
+}
+.atelier-head .panel-title { margin: 0; }
+.atelier-close {
+  font-family: var(--mc-font);
+  font-size: 18px;
+  width: 36px; height: 36px;
+  color: #fff;
+  background: var(--mc-panel-dark);
+  border: 2px solid #000;
+  border-top-color: var(--mc-bevel-light);
+  border-left-color: var(--mc-bevel-light);
+  cursor: pointer;
+  text-shadow: 2px 2px 0 var(--mc-text-dark);
+}
+.atelier-body {
+  display: flex;
+  gap: 14px;
+  padding: 6px 16px 16px;
+  overflow: auto;
+}
+.atelier-side {
+  width: 230px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.atelier-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.atelier-list, .atelier-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+.atelier-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  background: rgba(0,0,0,0.12);
+  border: 2px solid var(--mc-shadow);
+  cursor: pointer;
+}
+.atelier-row.current { background: rgba(47,111,176,0.28); border-color: #2f6fb0; }
+.atelier-row-icon, .atelier-example-icon {
+  width: 32px; height: 32px; flex: 0 0 auto;
+  background-size: cover;
+  border: 2px solid #000;
+  image-rendering: pixelated;
+}
+.atelier-row-text { display: flex; flex-direction: column; min-width: 0; }
+.atelier-row-title { color: var(--mc-text-dark); font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atelier-row-meta { color: #6b6b6b; font-size: 16px; }
+.atelier-example {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  font-family: var(--mc-font);
+  font-size: 16px;
+  color: var(--mc-text-dark);
+  background: rgba(0,0,0,0.08);
+  border: 2px solid var(--mc-shadow);
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.atelier-example:hover { background: rgba(47,111,176,0.2); }
+.atelier-empty { color: #6b6b6b; font-size: 16px; padding: 6px 2px; }
+.atelier-fields { display: flex; gap: 9px; flex-wrap: wrap; }
+.atelier-field { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 3px; }
+.atelier-field span { font-size: 16px; color: var(--mc-text-dark); }
+.atelier-field input {
+  font-family: var(--mc-font);
+  font-size: 18px;
+  padding: 7px 8px;
+  background: #1e1e1e;
+  color: #fff;
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.6);
+}
+.atelier-field input:focus { outline: 2px solid #6f9fd8; }
+#atelierCode {
+  font-family: "Courier New", monospace;
+  font-size: 14px;
+  line-height: 1.45;
+  min-height: 210px;
+  resize: vertical;
+  padding: 9px;
+  background: #1e1e1e;
+  color: #d8e8d8;
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.6);
+  white-space: pre;
+  overflow: auto;
+}
+.atelier-output {
+  min-height: 54px;
+  max-height: 130px;
+  overflow: auto;
+  font-family: "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  background: #121212;
+  color: #9fd39f;
+  border: 2px solid var(--mc-shadow);
+  padding: 7px 9px;
+}
+.atelier-out-empty { color: #6b6b6b; }
+.atelier-out-error { color: #ff8a8a; }
+.atelier-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+.atelier-frame {
+  position: fixed;
+  width: 1px; height: 1px;
+  border: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 620px) {
+  .atelier-body { flex-direction: column; padding: 6px 9px 9px; }
+  .atelier-side { width: 100%; }
+  .atelier-list, .atelier-examples { max-height: 120px; }
+  #atelierCode { min-height: 150px; font-size: 13px; }
+}
+
 /* ===================== CURSEUR D'OBJET / TOAST ===================== */
 .cursor-item {
   position: fixed;

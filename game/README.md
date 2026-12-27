@@ -1,8 +1,12 @@
-# MATCHLY — Interface style Minecraft
+# MATCHLY — Interface style Minecraft + plateforme d'applications
 
 Reproduction de l'interface de Minecraft (menu principal, HUD en jeu, inventaire)
 dans un dossier autonome, **sans aucune ressource externe** : toutes les textures
 sont générées en SVG par le code, et la police pixel est embarquée en base64.
+
+Hébergé comme **web service Node** : il sert l'interface et expose l'API de la
+plateforme « crée ta propre application » (création, publication, exécution
+sandboxée dans le navigateur) ainsi qu'un relais IA qui garde la clé côté serveur.
 
 ## Fichiers
 
@@ -12,14 +16,25 @@ sont générées en SVG par le code, et la police pixel est embarquée en base64
 | `style.css` | Habillage « Minecraft » : boutons biseautés, panneaux gris, HUD, inventaire |
 | `blocks.js` | Moteur de textures procédurales (28 blocs/objets + cœurs + faim + panorama) |
 | `game.js` | Logique : navigation, HUD, inventaire avec glisser/déposer, options, serveur |
+| `creator.js` | Atelier : éditeur d'applications + exécution en iframe sandboxée |
+| `server.mjs` | Service web : fichiers statiques + API applications + relais IA |
+| `lib/apps-store.mjs` | Stockage des applications (Supabase ou mémoire) |
+| `lib/gemini-proxy.mjs` | Relais IA (la clé ne sort jamais du serveur) |
+| `build.mjs` | Assemble le dossier `public/` publié |
 | `fonts.css` | Police Monocraft embarquée (WOFF2, ~7 Ko) |
 | `preview/` | Captures de référence générées hors-ligne |
 
 ## Lancer
 
 ```bash
-python3 -m http.server 8123     # puis ouvrir http://localhost:8123/game/
+npm install        # aucune dépendance, mais génère package-lock.json
+npm start          # build + serveur sur http://localhost:3000
+npm test           # tests de l'API (node --test)
 ```
+
+## L'API
+
+Voir `DEPLOY.md` pour le tableau complet des routes et l'authentification.
 
 ## Commandes
 

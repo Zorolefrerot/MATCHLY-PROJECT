@@ -1,15 +1,24 @@
 # ============================================================
-#  MATCHLY — service Render (site statique)
+#  MATCHLY — service Render (web service Node)
 #  À utiliser seul si vous créez un Blueprint depuis ce dossier.
-#  Sinon, ajoutez le bloc « services » ci-dessous au render.yaml
-#  de la racine du dépôt.
+#  Sinon, le render.yaml de la racine contient déjà ce service.
 # ============================================================
 services:
   - type: web
     name: matchly-game
-    runtime: static
+    runtime: node
     rootDir: game
+    plan: free
     buildCommand: npm run build
-    staticPublishPath: ./public
-    pullRequestPreviewsEnabled: true
+    startCommand: npm start
+    healthCheckPath: /api/health
     autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

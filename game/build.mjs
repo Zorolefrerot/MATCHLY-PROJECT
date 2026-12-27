@@ -21,25 +21,14 @@ const REQUIRED = [
   'fonts.css',
   'blocks.js',
   'game.js',
+  'creator.js',
   'favicon.svg',
   'FONTS-LICENSE.txt',
 ];
 
-/* en-têtes HTTP servis par l'hébergeur statique */
-const HEADERS = `/*
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(), microphone=(), camera=()
-
-/*.js
-  Cache-Control: public, max-age=3600
-
-/*.css
-  Cache-Control: public, max-age=3600
-
-/favicon.svg
-  Cache-Control: public, max-age=86400
-`;
+/* Note : le service est désormais un web service Node (server.mjs).
+   Les en-têtes HTTP (cache, sécurité) sont posés par le serveur,
+   il n'y a donc plus de fichier _headers à publier. */
 
 async function main() {
   await rm(OUT, { recursive: true, force: true });
@@ -59,13 +48,13 @@ async function main() {
     copied.push(file);
   }
 
-  await writeFile(join(OUT, '_headers'), HEADERS, 'utf8');
-  copied.push('_headers');
+  await writeFile(join(OUT, 'robots.txt'), 'User-agent: *\nAllow: /\n', 'utf8');
+  copied.push('robots.txt');
 
   const entries = await readdir(OUT);
   console.log(`[MATCHLY] ${entries.length} fichiers prêts dans game/public/ :`);
   for (const f of copied.sort()) console.log(`  · ${f}`);
-  console.log('[MATCHLY] Publication : dossier « game/public » (ou « public » avec rootDir = game)');
+  console.log('[MATCHLY] Publication : dossier « public » (rootDir = game) — servi par server.mjs');
 }
 
 main().catch((error) => {
