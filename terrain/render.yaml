@@ -1,0 +1,20 @@
+# ============================================================
+#  Terrain 3D — sable & herbe
+#  Blueprint Render à utiliser si tu crées le service depuis
+#  ce dossier (terrain/). Sinon, le render.yaml de la racine
+#  du dépôt contient déjà le service « terrain-3d ».
+# ============================================================
+services:
+  - type: web
+    name: terrain-3d
+    runtime: node
+    rootDir: .
+    branch: arena/a68b9085-matchly-project
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 20

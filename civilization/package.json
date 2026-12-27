@@ -1,0 +1,26 @@
+{
+  "name": "ai-civilization-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AI Civilization 3D — simulation de civilisations autonomes (web service Node)",
+  "scripts": {
+    "build": "node scripts/check.mjs",
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "typescript": "^7.1.2"
+  }
+}

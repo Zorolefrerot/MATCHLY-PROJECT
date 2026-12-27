@@ -1,0 +1,16 @@
+{
+  "name": "terrain-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Terrain 3D — sable & herbe : jeu web servi par un web service Node",
+  "scripts": {
+    "build": "node scripts/check.mjs",
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
