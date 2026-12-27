@@ -213,6 +213,97 @@ test('le rendu complet tourne sur plusieurs images avec un vrai monde', () => {
   assert.ok(renderer.stats.drawCalls > 0, 'des appels de dessin ont eu lieu');
 });
 
+test('chaque uniforme et attribut des shaders est bien branché', () => {
+  const renderer = makeRenderer({ quality: 'high' });
+  const programs = [
+    { program: renderer.program, locations: renderer.locations, name: 'monde' },
+    { program: renderer.skyProgram, locations: renderer.skyLocations, name: 'ciel' },
+    { program: renderer.crackProgram, locations: renderer.crackLocations, name: 'fissure' },
+    { program: renderer.spriteProgram, locations: renderer.spriteLocations, name: 'particules' },
+    { program: renderer.depthProgram, locations: renderer.depthLocations, name: 'profondeur' },
+  ];
+  const declared = (source, keyword) => {
+    const found = [];
+    const re = new RegExp(keyword + '\\s+\\w+\\s+(\\w+)\\s*;', 'g');
+    let match;
+    while ((match = re.exec(source))) found.push(match[1]);
+    return found;
+  };
+  // uProjection -> projection, aPosition -> position
+  const key = (name) => {
+    const bare = name.replace(/^[ua]/, "");
+    return bare.charAt(0).toLowerCase() + bare.slice(1);
+  };
+  for (const entry of programs) {
+    if (!entry.program || !entry.locations) continue;
+    const source = entry.program.shaders.map((s) => s.source).join('\n');
+    const uniforms = [...new Set(declared(source, 'uniform'))].map(key);
+    const attributes = [...new Set(declared(source, 'attribute'))].map(key);
+    for (const name of uniforms) {
+      assert.ok(name in entry.locations,
+        `uniform ${entry.name}.${name} déclaré mais jamais branché`);
+    }
+    for (const name of attributes) {
+      assert.ok(name in entry.locations,
+        `attribut ${entry.name}.${name} déclaré mais jamais branché`);
+    }
+    // aucune location morte : le branchement suit le shader
+    for (const name of Object.keys(entry.locations)) {
+      assert.ok(uniforms.includes(name) || attributes.includes(name),
+        `location ${entry.name}.${name} branchée mais absente du shader`);
+    }
+  }
+});
+
+test('le renderer n’utilise aucune location inexistante', () => {
+  // Analyse statique du source : chaque loc.X utilisé doit exister
+  // dans l'objet de locations correspondant, sinon WebGL lève une
+  // TypeError au premier rendu.
+  const source = readFileSync(join(GAME, 'renderer.js'), 'utf8');
+  const blocks = source.match(/this\.(locations|skyLocations|depthLocations|crackLocations|spriteLocations) = \{[^}]*\}/g) || [];
+  const known = {};
+  for (const block of blocks) {
+    const name = block.match(/this\.(\w+) = \{/)[1];
+    known[name] = new Set([...block.matchAll(/^\s*(\w+):/gm)].map((m) => m[1]));
+  }
+  // quel objet chaque fonction utilise
+  const scope = {};
+  for (const match of source.matchAll(/const loc = this\.(\w+);/g)) {
+    scope[match.index] = match[1];
+  }
+  const scopes = Object.entries(scope)
+    .map(([pos, name]) => [Number(pos), name])
+    .sort((a, b) => a[0] - b[0]);
+  const objectFor = (index) => {
+    let chosen = 'locations';
+    for (const [pos, name] of scopes) {
+      if (pos < index) chosen = name; else break;
+    }
+    return chosen;
+  };
+  let checked = 0;
+  for (const match of source.matchAll(/\bloc\.(\w+)/g)) {
+    const object = objectFor(match.index);
+    const set = known[object];
+    if (!set) continue;
+    assert.ok(set.has(match[1]),
+      `${object}.${match[1]} est utilisée mais jamais créée`);
+    checked++;
+  }
+  assert.ok(checked > 30, `trop peu de locations vérifiées : ${checked}`);
+});
+
+test('le monde s’éclaire et se brouille avec le soleil', () => {
+  // le fragment shader du monde doit contenir le calcul d'ombre, de
+  // brouillard et d'eau : sans cela, la passe de rendu est inutile
+  const source = MCRenderer.WORLD_FRAGMENT_SHADER;
+  assert.match(source, /uShadowMap/, 'la carte d’ombres n’est pas échantillonnée');
+  assert.match(source, /skyGradient/, 'le brouillard ne vient pas du ciel');
+  assert.match(source, /uFogRange/, 'la portée du brouillard n’est pas utilisée');
+  assert.match(source, /uExposure/, 'la luminosité réglable n’est pas appliquée');
+  assert.match(source, /vMode > 2\.5/, 'l’eau n’a pas de traitement propre');
+});
+
 test('le changement de qualité recompile si nécessaire', () => {
   const renderer = makeRenderer({ quality: 'low' });
   renderer.setQuality('high');

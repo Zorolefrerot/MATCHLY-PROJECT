@@ -27,6 +27,9 @@ html, body {
   height: 100%;
   background: #000;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
   font-family: var(--mc-font);
   font-size: var(--row);
   line-height: 1.5;
@@ -277,7 +280,12 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
 
 /* ---------- commandes tactiles ---------- */
 .touch-controls { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-.touch-zone { position: absolute; bottom: 0; top: 0; pointer-events: auto; }
+.touch-zone {
+  position: absolute;
+  bottom: 0; top: 0;
+  pointer-events: auto;
+  touch-action: none;          /* pas de défilement ni de zoom pendant le jeu */
+}
 .touch-move { left: 0; width: 42%; }
 .touch-look { right: 0; width: 58%; }
 .touch-stick {
@@ -307,6 +315,7 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
 }
 .touch-btn {
   width: 62px; height: 62px;
+  touch-action: none;
   font-family: var(--mc-font);
   font-size: 27px;
   color: #fff;
