@@ -256,6 +256,37 @@ test('chaque uniforme et attribut des shaders est bien branché', () => {
   }
 });
 
+test('la base caméra est alignée sur la matrice de vue', () => {
+  // Si la base utilisée par le ciel et les particules diffère de celle
+  // de la matrice de vue, le ciel est miroité : le soleil se lèverait
+  // du mauvais côté par rapport à l'éclairage du relief.
+  const renderer = makeRenderer({ quality: 'high' });
+  const cases = [
+    [0, 0], [Math.PI / 2, 0], [Math.PI, 0], [-Math.PI / 3, 0.4],
+  ];
+  for (const [yaw, pitch] of cases) {
+    renderer.setCamera([0, 0, 0], yaw, pitch);
+    const view = renderer.view;
+    const cam = renderer.camera;
+    // la matrice de vue est stockée en colonnes : xAxis en 0..2,
+    // yAxis en 4..6, zAxis en 8..10
+    const right = [view[0], view[4], view[8]];
+    const up = [view[1], view[5], view[9]];
+    const near = (a, b) => Math.abs(a - b) < 1e-5;
+    for (let i = 0; i < 3; i++) {
+      assert.ok(near(cam.right[i], right[i]),
+        `axe droit incohérent (yaw ${yaw}, pitch ${pitch}) : ${cam.right} vs ${right}`);
+      assert.ok(near(cam.up[i], up[i]),
+        `axe haut incohérent (yaw ${yaw}, pitch ${pitch}) : ${cam.up} vs ${up}`);
+    }
+    // l'axe avant doit être l'opposé de l'axe Z de la vue
+    const zAxis = [view[2], view[6], view[10]];
+    for (let i = 0; i < 3; i++) {
+      assert.ok(near(cam.forward[i], -zAxis[i]), "l’axe avant est incohérent");
+    }
+  }
+});
+
 test('les shaders sont du GLSL valide', () => {
   // Un vrai analyseur GLSL ES : une faute de syntaxe dans un shader
   // fait échouer la compilation sur le téléphone du joueur, et rien
@@ -274,6 +305,31 @@ test('les shaders sont du GLSL valide', () => {
       assert.doesNotThrow(() => parseGLSL(shader.source),
         `le shader ${name} ne compile pas : ${shader.source.slice(0, 120)}`);
     }
+  }
+});
+
+test('aucun marqueur de shader ne subsiste dans les programmes', () => {
+  // Les shaders du monde sont assemblés par remplacement de marqueurs.
+  // Si un marqueur n'est pas substitué, le pilote le signale comme
+  // « identifiant non déclaré » et le jeu entier reste noir.
+  const reserved = /\b(LIT_COUNT|LIT_TOTAL|PLACEHOLDER|TODO|FIXME)\b/;
+  for (const quality of ['low', 'medium', 'high']) {
+    const renderer = makeRenderer({ quality });
+    for (const program of [
+      renderer.program, renderer.skyProgram, renderer.depthProgram,
+      renderer.crackProgram, renderer.spriteProgram,
+    ]) {
+      for (const shader of program.shaders) {
+        const found = shader.source.match(reserved);
+        assert.equal(found, null,
+          `marqueur non substitué dans le shader ${quality} : ${found && found[0]}`);
+      }
+    }
+    // le diviseur doit correspondre au nombre de prises d’échantillon
+    const fragment = renderer.program.shaders.find((s) => /gl_FragColor/.test(s.source)).source;
+    const taps = quality === 'high' ? 4 : 1;
+    assert.match(fragment, new RegExp('lit / float\\(' + taps + '\\)'),
+      `le nombre de prises d’échantillon est incorrect en qualité ${quality}`);
   }
 });
 

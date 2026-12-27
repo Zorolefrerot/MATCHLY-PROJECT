@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+
 /* ============================================================
    Simulateur WebGL (contexte minimal mais fidèle)
    ------------------------------------------------------------
@@ -12,6 +14,18 @@
    const gl = createContext();
    canvas.getContext = () => gl;
    ============================================================ */
+
+/* Analyseur GLSL optionnel : s'il est installé, le simulateur se met
+   à rejeter les shaders invalides comme le ferait un vrai pilote.
+   C'est ce qui permet de détecter une erreur de compilation que le
+   simulateur masquait jusqu'ici. */
+let glslParser = null;
+try {
+  const require = createRequire(import.meta.url);
+  glslParser = require('glsl-parser');
+} catch (error) {
+  glslParser = null;
+}
 
 const GL_CONSTANTS = {
   DEPTH_TEST: 0x0b71,
@@ -126,10 +140,22 @@ export function createContext(width = 320, height = 180) {
     },
     shaderSource(shader, source) { shader.source = source; record("shaderSource", [shader.type, source.length]); },
     compileShader(shader) {
-      shader.compiled = true;
       if (!/void\s+main/.test(shader.source)) {
         throw new Error("shader sans point d'entrée main");
       }
+      // marqueur non substitué : le pilote le refuserait
+      const placeholder = shader.source.match(/\b(LIT_COUNT|LIT_TOTAL|PLACEHOLDER)\b/);
+      if (placeholder) {
+        throw new Error("marqueur de shader non substitué : " + placeholder[0]);
+      }
+      if (glslParser) {
+        try {
+          glslParser(shader.source);
+        } catch (error) {
+          throw new Error("shader invalide : " + (error.message || error));
+        }
+      }
+      shader.compiled = true;
     },
     getShaderParameter(shader, name) {
       if (name === GL_CONSTANTS.COMPILE_STATUS) {

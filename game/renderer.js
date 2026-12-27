@@ -146,7 +146,7 @@ float sunShadow(vec3 normal) {
   float bias = max(0.0045 * (1.0 - ndl), 0.0012);
   float lit = 0.0;
   LIT_COUNT
-  return mix(1.0, lit / float(LIT_COUNT), uShadowStrength);
+  return mix(1.0, lit / float(LIT_TOTAL), uShadowStrength);
 }
 
 void main() {
@@ -566,6 +566,8 @@ void main() {
       fragment = fragment.replace("LIT_COUNT", `
   lit += step(p.z - bias, texture2D(uShadowMap, p.xy).r) ? 0.0 : 1.0;`);
     }
+    // le nombre de prises d'échantillon doit correspondre au code inséré
+    fragment = fragment.replace("LIT_TOTAL", String(taps));
 
     this.program = createProgram(gl, WORLD_VERTEX_SHADER, fragment);
     this.locations = {
@@ -930,11 +932,16 @@ void main() {
     global.MCMath.multiply(viewProjection, this.projection, this.view);
     global.MCMath.extractFrustum(this.frustum, viewProjection);
 
-    // base orthonormée de la caméra (utilisée par le ciel et les particules)
+    // Base orthonormée de la caméra (utilisée par le ciel et les
+    // particules). Elle doit être rigoureusement la même que celle
+    // de la matrice de vue, sinon le ciel est miroité par rapport au
+    // relief : le soleil se lèverait du mauvais côté.
     const forward = [dirX, dirY, dirZ];
-    const right = [dirZ, 0, -dirX];
+    // xAxis = normalize(cross(up, -forward)), comme dans lookAt
+    const right = [-dirZ, 0, dirX];
     const rl = Math.hypot(right[0], right[1], right[2]) || 1;
     right[0] /= rl; right[1] /= rl; right[2] /= rl;
+    // yAxis = cross(right, forward)
     const up = [
       right[1] * forward[2] - right[2] * forward[1],
       right[2] * forward[0] - right[0] * forward[2],
@@ -1300,7 +1307,11 @@ void main() {
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
     }
+    // les sprites (particules, contour) sont des quads : ils ne
+    // doivent pas disparaître selon leur sens de rotation
+    gl.disable(gl.CULL_FACE);
     gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
+    gl.enable(gl.CULL_FACE);
     if (transparent !== false) {
       gl.depthMask(true);
       gl.disable(gl.BLEND);
