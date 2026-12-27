@@ -12,8 +12,19 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+import { createContext } from './helpers/webgl-stub.mjs';
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GAME = join(HERE, '..');
+
+globalThis.window = globalThis;
+if (!globalThis.navigator) {
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { hardwareConcurrency: 8, maxTouchPoints: 0, userAgent: 'node' },
+    configurable: true,
+  });
+}
+globalThis.devicePixelRatio = 1;
 
 for (const file of ['math.js', 'world.js', 'mesher.js', 'engine.js', 'renderer.js']) {
   const code = readFileSync(join(GAME, file), 'utf8');
@@ -26,84 +37,24 @@ const { MCRenderer, MCWorld, MCMesher, MCMath } = globalThis;
 /* ---------------- contexte WebGL simulé ---------------- */
 
 function createMockGL() {
-  const calls = [];
-  const record = (name, ...args) => calls.push({ name, args });
-
-  const gl = {
-    calls,
-    VERTEX_SHADER: 0x8B31, FRAGMENT_SHADER: 0x8B30,
-    COMPILE_STATUS: 0x8B81, LINK_STATUS: 0x8B82,
-    ARRAY_BUFFER: 0x8892, ELEMENT_ARRAY_BUFFER: 0x8893,
-    STATIC_DRAW: 0x88E4, FLOAT: 0x1406, UNSIGNED_SHORT: 0x1403,
-    TRIANGLES: 0x0004, DEPTH_TEST: 0x0B71, CULL_FACE: 0x0B44,
-    BACK: 0x0405, CCW: 0x0901, BLEND: 0x0BE2,
-    SRC_ALPHA: 0x0302, ONE_MINUS_SRC_ALPHA: 0x0303,
-    TEXTURE_2D: 0x0DE1, TEXTURE0: 0x84C0, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
-    TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
-    TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803,
-    NEAREST: 0x2600, CLAMP_TO_EDGE: 0x812F,
-    COLOR_BUFFER_BIT: 0x4000, DEPTH_BUFFER_BIT: 0x0100,
-
-    createShader: (type) => { record('createShader', type); return { type }; },
-    shaderSource: (s, src) => { s.source = src; record('shaderSource'); },
-    compileShader: (s) => { record('compileShader'); s.compiled = true; },
-    getShaderParameter: () => true,
-    getShaderInfoLog: () => '',
-    deleteShader: () => record('deleteShader'),
-    createProgram: () => { record('createProgram'); return { shaders: [] }; },
-    attachShader: (p, s) => { p.shaders.push(s); record('attachShader'); },
-    linkProgram: (p) => { record('linkProgram'); p.linked = true; },
-    getProgramParameter: () => true,
-    getProgramInfoLog: () => '',
-    deleteProgram: () => record('deleteProgram'),
-    useProgram: () => record('useProgram'),
-    getAttribLocation: (p, name) => {
-      const index = p.shaders[0].source.includes('attribute ' + name) ? p.attribs = (p.attribs || 0) + 1 : -1;
-      return index - 1;
-    },
-    getUniformLocation: (p, name) => ({ name }),
-    createTexture: () => { record('createTexture'); return {}; },
-    bindTexture: () => record('bindTexture'),
-    texParameteri: () => record('texParameteri'),
-    texImage2D: () => record('texImage2D'),
-    activeTexture: () => record('activeTexture'),
-    uniform1i: () => record('uniform1i'),
-    uniform1f: () => record('uniform1f'),
-    uniform2f: () => record('uniform2f'),
-    uniform3f: () => record('uniform3f'),
-    uniformMatrix4fv: () => record('uniformMatrix4fv'),
-    createBuffer: () => { record('createBuffer'); return {}; },
-    bindBuffer: (target, buffer) => { record('bindBuffer', target); gl._bound = buffer; },
-    bufferData: (target, data) => { record('bufferData', target, data && data.length); },
-    enableVertexAttribArray: (i) => record('enableVertexAttribArray', i),
-    vertexAttribPointer: (...args) => record('vertexAttribPointer', ...args),
-    drawElements: (mode, count, type, offset) => record('drawElements', mode, count, type, offset),
-    enable: (c) => record('enable', c),
-    disable: (c) => record('disable', c),
-    blendFunc: () => record('blendFunc'),
-    depthMask: (v) => record('depthMask', v),
-    clearColor: () => record('clearColor'),
-    clear: () => record('clear'),
-    viewport: () => record('viewport'),
-    cullFace: () => record('cullFace'),
-    frontFace: () => record('frontFace'),
-    deleteBuffer: () => record('deleteBuffer'),
-  };
-  return gl;
+  return createContext(800, 450);
 }
 
 function createMockCanvas(gl) {
   return {
     width: 800, height: 450,
     clientWidth: 800, clientHeight: 450,
-    getContext: (kind) => (kind === 'webgl' ? gl : null),
+    style: {},
+    getContext: (kind) => (kind === 'webgl' || kind === 'experimental-webgl' ? gl : null),
+    addEventListener() {},
+    removeEventListener() {},
   };
 }
 
 /* ---------------- tests ---------------- */
 
 test('le shader déclare les attributs attendus', () => {
-  const source = MCRenderer.VERTEX_SHADER;
+  const source = MCRenderer.WORLD_VERTEX_SHADER;
   for (const attribute of ['aPosition', 'aNormal', 'aUv', 'aCell', 'aMode', 'aShade']) {
     const pattern = new RegExp('attribute\\s+\\w+\\s+' + attribute + '\\s*;');
     assert.ok(pattern.test(source), `attribut manquant : ${attribute}`);
@@ -117,8 +68,9 @@ test('le renderer se construit et compile son programme', () => {
   const canvas = createMockCanvas(gl);
   const renderer = new MCRenderer.Renderer(canvas, { renderDistance: 4 });
   assert.ok(renderer.program.linked, 'le programme n’est pas lié');
-  assert.ok(gl.calls.some((c) => c.name === 'compileShader'));
-  assert.ok(gl.calls.some((c) => c.name === 'linkProgram'));
+  assert.ok(gl.__calls.some((c) => c.name === 'shaderSource'));
+  assert.ok(renderer.skyProgram && renderer.skyProgram.linked, 'le programme de ciel est lié');
+  assert.ok(renderer.spriteProgram && renderer.spriteProgram.linked, 'le programme de particules est lié');
 });
 
 test('le renderer lève une erreur claire sans WebGL', () => {
@@ -136,11 +88,11 @@ test('un morceau est téléversé avec ses buffers', () => {
   const world = new MCWorld.World(5);
   const chunk = world.getChunk(0, 0);
   const mesh = MCMesher.buildChunkMesh(chunk, (x, y, z) => world.blockAt(x, y, z));
-  const record = renderer.uploadChunk(chunk, mesh, world);
-  assert.ok(record, "aucun maillage téléversé");
+  const record = renderer.uploadChunk(chunk, mesh);
+  assert.ok(record, 'aucun maillage téléversé');
   assert.ok(record.count > 0);
-  assert.equal(record.groupRanges.length, 3, 'les trois groupes de rendu doivent exister');
-  // les trois groupes doivent couvrir tous les indices
+  assert.equal(record.groupRanges.length, 4, 'les quatre groupes de rendu doivent exister');
+  // les quatre groupes doivent couvrir tous les indices
   const total = record.groupRanges.reduce((sum, r) => sum + r.count, 0);
   assert.equal(total, mesh.indices.length);
 });
@@ -158,14 +110,14 @@ test('le rendu émet une passe de dessin par groupe non vide', () => {
     }
   }
   const mesh = MCMesher.buildChunkMesh(chunk, (x, y, z) => world.blockAt(x, y, z));
-  renderer.uploadChunk(chunk, mesh, world);
-  assert.ok(mesh.groupRanges[2].count > 0, 'le groupe translucide devrait contenir de l’eau');
+  renderer.uploadChunk(chunk, mesh);
+  assert.ok(mesh.groupRanges[3].count > 0, 'le groupe eau devrait contenir de l’eau');
 
   const player = { x: 0, y: 40, z: 0, yaw: 0, pitch: 0 };
   renderer.setCamera([player.x, player.y, player.z], player.yaw, player.pitch);
-  renderer.render(world, player);
+  renderer.render(world, player, { dt: 1 / 60 });
 
-  const draws = gl.calls.filter((c) => c.name === 'drawElements');
+  const draws = gl.__calls.filter((c) => c.name === 'drawElements');
   assert.ok(draws.length >= 1, 'aucun drawElements émis');
   for (const draw of draws) {
     assert.equal(draw.args[0], gl.TRIANGLES);
@@ -174,11 +126,11 @@ test('le rendu émet une passe de dessin par groupe non vide', () => {
     assert.ok(draw.args[1] % 3 === 0, 'le nombre d’indices doit être un multiple de 3');
   }
   // la passe translucide doit activer puis désactiver le mélange
-  const blend = gl.calls.filter((c) => c.name === 'enable' && c.args[0] === gl.BLEND);
+  const blend = gl.__calls.filter((c) => c.name === 'enable' && c.args[0] === gl.BLEND);
   assert.ok(blend.length > 0, 'le mode mélange n’est jamais activé');
 });
 
-test('la caméra est cohérence avec le regard du joueur', () => {
+test('la caméra est cohérente avec le regard du joueur', () => {
   const gl = createMockGL();
   const canvas = createMockCanvas(gl);
   const renderer = new MCRenderer.Renderer(canvas, {});
@@ -192,7 +144,6 @@ test('la caméra est cohérence avec le regard du joueur', () => {
 });
 
 test('la texture par face distingue le dessus de l’herbe', () => {
-  const grass = MCWorld.BLOCKS[MCWorld.BY_NAME.grass];
   const top = MCRenderer.textureForFace(MCWorld.BY_NAME.grass, 0);
   const side = MCRenderer.textureForFace(MCWorld.BY_NAME.grass, 2);
   assert.equal(top, 'grass_top', 'le dessus doit utiliser grass_top');
@@ -201,7 +152,7 @@ test('la texture par face distingue le dessus de l’herbe', () => {
 });
 
 test('les blocs translucides sont séparés des blocs opaques', () => {
-  assert.equal(MCMesher.renderGroup(MCWorld.BLOCKS[MCWorld.BY_NAME.water]), 2);
+  assert.equal(MCMesher.renderGroup(MCWorld.BLOCKS[MCWorld.BY_NAME.water]), 3);
   assert.equal(MCMesher.renderGroup(MCWorld.BLOCKS[MCWorld.BY_NAME.glass]), 2);
   assert.equal(MCMesher.renderGroup(MCWorld.BLOCKS[MCWorld.BY_NAME.leaves]), 1);
   assert.equal(MCMesher.renderGroup(MCWorld.BLOCKS[MCWorld.BY_NAME.stone]), 0);
@@ -211,10 +162,11 @@ test('le maillage répartit les faces dans les bons groupes', () => {
   const world = new MCWorld.World(5);
   const chunk = world.getChunk(0, 0);
   const mesh = MCMesher.buildChunkMesh(chunk, (x, y, z) => world.blockAt(x, y, z));
-  const [opaque, cutout, translucent] = mesh.groupRanges;
+  const [opaque, cutout, translucent, water] = mesh.groupRanges;
   assert.ok(opaque.count > 0, 'le groupe opaque est vide');
   assert.equal(cutout.count % 3, 0);
   assert.equal(translucent.count % 3, 0);
+  assert.equal(water.count % 3, 0);
 });
 
 test('la construction de l’atlas gère l’absence d’image', async () => {
@@ -249,4 +201,15 @@ test('la matrice de vue-projection place la caméra devant la cible', () => {
   const z = view[2] * 5 + view[6] * 10 + view[10] * 5 + view[14];
   assert.ok(Math.abs(x) < 1e-4 && Math.abs(y) < 1e-4 && Math.abs(z) < 1e-4,
     `la caméra n’est pas à l’origine : ${x}, ${y}, ${z}`);
+});
+
+test('les trois presets de qualité existent et sont ordonnés', () => {
+  assert.ok(MCRenderer.QUALITY_PRESETS.low, 'preset bas manquant');
+  assert.ok(MCRenderer.QUALITY_PRESETS.medium, 'preset moyen manquant');
+  assert.ok(MCRenderer.QUALITY_PRESETS.high, 'preset élevé manquant');
+  assert.ok(
+    MCRenderer.QUALITY_PRESETS.low.renderDistance <= MCRenderer.QUALITY_PRESETS.medium.renderDistance
+    && MCRenderer.QUALITY_PRESETS.medium.renderDistance <= MCRenderer.QUALITY_PRESETS.high.renderDistance,
+    'la distance d’affichage doit croître avec la qualité',
+  );
 });

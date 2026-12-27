@@ -1,5 +1,9 @@
 /* ============================================================
-   MATCHLY — Logique d'interface (navigation, HUD, inventaire)
+   MATCHLY — Logique d'interface (navigation, pause, options)
+   ------------------------------------------------------------
+   Phase exploration : on remplace l'inventaire et la
+   fabrication par des réglages utiles au monde 3D (qualité,
+   distance d'affichage, champ de vision, sensibilité).
    ============================================================ */
 (function () {
   "use strict";
@@ -8,63 +12,37 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
-  /* ---------------- état de l'inventaire ---------------- */
-  const stack = (key, count) => ({ key, count });
-  function buildState() {
-    return {
-      hotbar: [
-        stack("grass", 64), stack("dirt", 64), stack("stone", 64), stack("cobblestone", 64),
-        stack("planks", 64), stack("log", 64), stack("glass", 64), stack("crafting_table", 64), stack("torch", 64)
-      ],
-      storage: [
-        stack("diamond_ore", 12), stack("coal_ore", 32), stack("iron_ore", 16), stack("gold_ore", 8),
-        stack("redstone_ore", 24), stack("tnt", 8), stack("furnace", 4), stack("chest", 2), stack("bookshelf", 6),
-        stack("sand", 64), stack("gravel", 64), stack("obsidian", 3), stack("apple", 5), stack("sword", 1),
-        stack("pickaxe", 1), stack("book", 3), stack("bread", 4), stack("stick", 16), stack("diamond", 4),
-        stack("dirt", 64), stack("planks", 32), stack("log", 21), stack("glass", 18), stack("torch", 40),
-        stack("stone", 64), stack("cobblestone", 64), null, null, null
-      ],
-      armor: [null, null, null, null],
-      offhand: stack("torch", 1),
-      craft: [null, null, null, null],
-      craftResult: null,
-      selected: 0
-    };
-  }
-  const state = buildState();
+  /* ---------------- état de la partie ---------------- */
+  const state = {
+    started: false,
+    blocksBroken: 0,
+    settings: {
+      quality: "auto",
+      renderDistance: 0,     // 0 = automatique (selon la qualité)
+      autoQuality: true,
+      fov: 72,
+      sensitivity: 50,
+      brightness: 50,
+      fullscreen: false,
+    },
+  };
 
-  /* Le moteur a besoin de la barre d'actions pour savoir quel bloc poser. */
+  /* Le moteur et la boucle de jeu dialogues avec l'interface ici. */
   window.MATCHLY_APP_STATE = {
-    hotbar: state.hotbar,
-    addToInventory(blockId, count) {
-      const name = MC.BLOCKS ? null : null;
-      const block = window.MCWorld ? window.MCWorld.BLOCKS[blockId] : null;
-      if (!block) return;
-      const item = { key: block.name, count };
-      for (let i = 0; i < state.hotbar.length; i++) {
-        if (state.hotbar[i] && state.hotbar[i].key === item.key && state.hotbar[i].count < 64) {
-          state.hotbar[i].count = Math.min(64, state.hotbar[i].count + count);
-          renderHotbar();
-          return;
-        }
-      }
-      const empty = state.hotbar.findIndex((s) => !s);
-      if (empty >= 0) { state.hotbar[empty] = item; renderHotbar(); }
-    },
+    get state() { return state; },
     showToast(message) { toast(message); },
-    selected: state.selected,
-    setSelected(index) {
-      state.selected = index;
-      syncSelectedSlot();
-      renderHotbar();
-    },
-    playSound(kind) { sndPlace(); },
+    playSound(kind) { sounds[kind] ? sounds[kind]() : sndClick(); },
     setMiningProgress(progress) {
       const bar = document.getElementById("miningBar");
       if (!bar) return;
       if (!progress) { bar.style.opacity = "0"; bar.style.setProperty("--mine", "0%"); return; }
       bar.style.opacity = "1";
       bar.style.setProperty("--mine", Math.round(progress * 100) + "%");
+    },
+    onBlockBroken() {
+      state.blocksBroken++;
+      const el = document.getElementById("exploreStats");
+      if (el) el.dataset.broken = String(state.blocksBroken);
     },
     updateDebug(info) {
       const el = document.getElementById("debugInfo");
@@ -74,9 +52,9 @@
         Math.round(info.triangles / 1000) + "k triangles\n" +
         "x " + info.x.toFixed(1) + "  y " + info.y.toFixed(1) + "  z " + info.z.toFixed(1);
     },
+    applySettings() { applySettings(); },
   };
 
-  const MAX = 64;
   const SPLASHES = [
     "Jeu de cave !", "100 % pur jus !", "Commence en minuscule",
     "Sans gluten !", "Pas de porcs blessés lors de la fabrication",
@@ -103,11 +81,16 @@
   const sndHover = () => blip(520, 0.03, "square");
   const sndClick = () => { blip(680, 0.04, "square"); blip(420, 0.05, "square"); };
   const sndPlace = () => blip(300, 0.05, "triangle");
+  const sndBreak = () => { blip(180, 0.09, "sawtooth"); blip(90, 0.12, "square"); };
+  const sndJump = () => blip(520, 0.06, "triangle");
+  const sndLand = () => blip(180, 0.07, "triangle");
+  const sounds = { break: sndBreak, jump: sndJump, land: sndLand, place: sndPlace };
 
   /* ---------------- toast ---------------- */
   let toastTimer = null;
   function toast(msg) {
     const el = $("#toast");
+    if (!el) return;
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
@@ -116,7 +99,7 @@
 
   /* ---------------- navigation entre écrans ---------------- */
   const baseScreens = ["screen-menu", "screen-game"];
-  let backTarget = "screen-menu"; // où renvoie "Terminé"/"Retour"
+  let backTarget = "screen-menu";
 
   function closeOverlays() { $$(".screen.overlay").forEach(s => s.classList.remove("active")); }
   function setBase(id) {
@@ -136,9 +119,7 @@
 
   function startGame() {
     setBase("screen-game");
-    renderHotbar();
-    renderHearts();
-    toast("Bon jeu !");
+    toast("Explore le monde");
     startWorld();
     document.dispatchEvent(new CustomEvent("matchly:game-start"));
   }
@@ -155,198 +136,108 @@
     try {
       await window.MATCHLY_PLAY.init(canvas);
       worldStarted = true;
+      state.started = true;
+      applySettings();
     } catch (error) {
       console.error("[Matchly] Monde indisponible", error);
+      toast("Impossible de démarrer le monde 3D");
     }
   }
 
-  /* ---------------- rendu : HUD ---------------- */
-  function itemEl(item) {
-    if (!item) return null;
-    const d = document.createElement("div");
-    d.className = "item";
-    d.style.backgroundImage = `url("${T[item.key]}")`;
-    return d;
-  }
-  function renderHotbar() {
-    const bar = $("#hotbar");
-    bar.innerHTML = "";
-    state.hotbar.forEach((item, i) => {
-      const slot = document.createElement("div");
-      slot.className = "slot" + (i === state.selected ? " selected" : "");
-      slot.dataset.hot = i;
-      const it = itemEl(item);
-      if (it) slot.appendChild(it);
-      if (item && item.count > 1) {
-        const c = document.createElement("span");
-        c.className = "count"; c.textContent = item.count;
-        slot.appendChild(c);
-      }
-      slot.addEventListener("click", () => { state.selected = i; syncSelectedSlot(); renderHotbar(); blip(500, 0.03); });
-      bar.appendChild(slot);
-    });
-    $("#xpFill").style.width = "42%";
-    syncSelectedSlot();
-  }
+  /* ---------------- réglages ---------------- */
 
-  /* La sélection est partagée avec le moteur de jeu. */
-  function syncSelectedSlot() {
-    const engine = window.MATCHLY_GAME && window.MATCHLY_GAME.engine;
-    if (engine) engine.selectedSlot = state.selected;
-  }
-  function renderHearts() {
-    const wrap = $("#hearts"); wrap.innerHTML = "";
-    const hp = 14; // sur 20
-    for (let i = 0; i < 10; i++) {
-      const img = document.createElement("img");
-      img.src = i < Math.floor(hp / 2) ? MC.hearts.full : (i < hp / 2 ? MC.hearts.half : MC.hearts.empty);
-      wrap.appendChild(img);
+  /** Applique les réglages de l'utilisateur sur le moteur et le rendu. */
+  function applySettings() {
+    const play = window.MATCHLY_PLAY;
+    const game = window.MATCHLY_GAME;
+    if (!play || !game) return;
+    const s = state.settings;
+
+    if (s.quality !== "auto") {
+      play.setQuality(s.quality);
     }
-    const food = $("#food"); food.innerHTML = "";
-    const fp = 18; // sur 20
-    for (let i = 0; i < 10; i++) {
-      const img = document.createElement("img");
-      img.src = i < Math.floor(fp / 2) ? MC.food.full : (i < fp / 2 ? MC.food.half : MC.food.empty);
-      food.appendChild(img);
+    if (s.renderDistance > 0) {
+      play.setRenderDistance(s.renderDistance);
+    }
+    play.setAutoQuality(s.autoQuality);
+
+    if (game.renderer) {
+      game.renderer.fov = s.fov * Math.PI / 180;
+      game.renderer.exposure = 0.7 + (s.brightness / 100) * 0.6;
+    }
+    if (game.engine) {
+      game.engine.sensitivity = 0.0009 + (s.sensitivity / 100) * 0.0032;
     }
   }
 
-  /* ---------------- inventaire (glisser/déposer) ---------------- */
-  let held = null;
-
-  function getSlot(group, i) {
-    switch (group) {
-      case "armor": return state.armor[i];
-      case "craft": return state.craft[i];
-      case "result": return state.craftResult;
-      case "storage": return state.storage[i];
-      case "hotbar": return state.hotbar[i];
-      case "offhand": return state.offhand;
-    }
-    return null;
-  }
-  function setSlot(group, i, v) {
-    switch (group) {
-      case "armor": state.armor[i] = v; break;
-      case "craft": state.craft[i] = v; break;
-      case "result": state.craftResult = v; break;
-      case "storage": state.storage[i] = v; break;
-      case "hotbar": state.hotbar[i] = v; break;
-      case "offhand": state.offhand = v; break;
-    }
-  }
-
-  function makeSlotEl(item, group, i, cls) {
-    const slot = document.createElement("div");
-    slot.className = "slot" + (cls ? " " + cls : "");
-    const it = itemEl(item);
-    if (it) slot.appendChild(it);
-    if (item && item.count > 1) {
-      const c = document.createElement("span");
-      c.className = "count"; c.textContent = item.count;
-      slot.appendChild(c);
-    }
-    slot.addEventListener("click", () => slotClick(group, i));
-    return slot;
-  }
-
-  function slotClick(group, i) {
-    const cur = getSlot(group, i);
-    if (!held) {
-      if (cur) { held = cur; setSlot(group, i, null); sndPlace(); renderInventory(); updateCursor(); }
-      return;
-    }
-    if (!cur) { setSlot(group, i, held); held = null; sndPlace(); renderInventory(); updateCursor(); return; }
-    if (cur.key === held.key) {
-      const space = MAX - cur.count;
-      const move = Math.min(space, held.count);
-      cur.count += move; held.count -= move;
-      if (held.count <= 0) held = null;
-      sndPlace(); renderInventory(); updateCursor(); return;
-    }
-    // échange
-    setSlot(group, i, held); held = cur; sndPlace(); renderInventory(); updateCursor();
-  }
-
-  function updateCursor() {
-    const cur = $("#cursorItem");
-    if (!held) { cur.style.display = "none"; return; }
-    cur.style.display = "block";
-    cur.style.backgroundImage = `url("${T[held.key]}")`;
-    cur.innerHTML = held.count > 1 ? `<span class="count">${held.count}</span>` : "";
-  }
-
-  function renderInventory() {
-    const armor = $("#invArmor"); armor.innerHTML = "";
-    for (let i = 0; i < 4; i++) armor.appendChild(makeSlotEl(state.armor[i], "armor", i));
-
-    const craft = $("#invCraft"); craft.innerHTML = "";
-    for (let i = 0; i < 4; i++) craft.appendChild(makeSlotEl(state.craft[i], "craft", i));
-    $("#invResult").innerHTML = "";
-    $("#invResult").appendChild(makeSlotEl(state.craftResult, "result", 0));
-
-    const storage = $("#invStorage"); storage.innerHTML = "";
-    for (let i = 0; i < 27; i++) storage.appendChild(makeSlotEl(state.storage[i], "storage", i));
-
-    const hot = $("#invHotbar"); hot.innerHTML = "";
-    for (let i = 0; i < 9; i++) hot.appendChild(makeSlotEl(state.hotbar[i], "hotbar", i));
-
-    const off = $("#invOffhand"); off.innerHTML = "";
-    off.appendChild(makeSlotEl(state.offhand, "offhand", 0));
-  }
-
-  function openInventory() {
-    renderInventory();
-    openOverlay("screen-inventory");
-    document.dispatchEvent(new CustomEvent("matchly:overlay", { detail: { open: true } }));
-  }
-  function closeInventory() { if (held) { /* remettre ce qu'on porte dans le premier emplacement libre */ dropHeld(); } closeOverlay(); renderHotbar(); }
-  function dropHeld() {
-    if (!held) return;
-    const targets = [state.hotbar, state.storage, state.armor, [state.offhand]];
-    for (const arr of targets) {
-      for (let i = 0; i < arr.length; i++) {
-        if (!arr[i]) { arr[i] = held; held = null; return; }
-      }
-    }
-    // tout est plein : on ignore (on garde en main)
-  }
-
-  /* ---------------- options ---------------- */
   const OPTIONS = [
-    { key: "music", label: "Musique", type: "range", value: 70 },
-    { key: "sound", label: "Sons", type: "range", value: 100 },
-    { key: "brightness", label: "Luminosité", type: "range", value: 50 },
-    { key: "fov", label: "Champ de vision", type: "range", value: 70 },
-    { key: "sens", label: "Sensibilité souris", type: "range", value: 50 },
+    { key: "quality", label: "Qualité graphique", type: "choice", value: "auto",
+      choices: [["auto", "Automatique"], ["low", "Basse"], ["medium", "Moyenne"], ["high", "Élevée"]] },
+    { key: "renderDistance", label: "Distance d'affichage", type: "range", min: 0, max: 10, value: 0, suffix: " (auto)" },
+    { key: "autoQuality", label: "Qualité automatique", type: "toggle", value: true },
+    { key: "fov", label: "Champ de vision", type: "range", min: 60, max: 100, value: 72, suffix: "°" },
+    { key: "sensitivity", label: "Sensibilité du regard", type: "range", min: 10, max: 100, value: 50 },
+    { key: "brightness", label: "Luminosité", type: "range", min: 0, max: 100, value: 50 },
     { key: "fullscreen", label: "Plein écran", type: "toggle", value: false },
-    { key: "third", label: "Vue à la 3ᵉ personne", type: "toggle", value: false },
-    { key: "stereo", label: "Sons stéréo", type: "toggle", value: true }
   ];
+
   function renderOptions() {
     const list = $("#optionsList"); list.innerHTML = "";
-    OPTIONS.forEach((opt, idx) => {
+    OPTIONS.forEach((opt) => {
       const row = document.createElement("div");
       row.className = "opt-row";
       const label = document.createElement("span");
       label.className = "opt-label"; label.textContent = opt.label;
       row.appendChild(label);
+
       if (opt.type === "range") {
         const range = document.createElement("input");
-        range.type = "range"; range.min = 0; range.max = 100; range.value = opt.value;
+        range.type = "range";
+        range.min = opt.min ?? 0;
+        range.max = opt.max ?? 100;
+        range.value = opt.value;
         range.className = "opt-range";
         const val = document.createElement("span");
-        val.className = "opt-value"; val.textContent = opt.value + "%";
-        range.addEventListener("input", () => { opt.value = +range.value; val.textContent = opt.value + "%"; blip(440 + opt.value * 3, 0.02); });
+        val.className = "opt-value";
+        const suffix = opt.suffix === " (auto)" && opt.value > 0 ? "" : (opt.suffix || "");
+        val.textContent = opt.value + suffix;
+        range.addEventListener("input", () => {
+          opt.value = +range.value;
+          val.textContent = opt.value + suffix;
+          state.settings[opt.key] = opt.value;
+          applySettings();
+          blip(440 + opt.value * 3, 0.02);
+        });
         row.appendChild(range); row.appendChild(val);
+      } else if (opt.type === "choice") {
+        const wrap = document.createElement("div");
+        wrap.className = "opt-choices";
+        opt.choices.forEach(([value, text]) => {
+          const btn = document.createElement("button");
+          btn.className = "mc-btn opt-choice" + (opt.value === value ? " on" : "");
+          btn.textContent = text;
+          btn.addEventListener("click", () => {
+            opt.value = value;
+            state.settings[opt.key] = value;
+            wrap.querySelectorAll(".opt-choice").forEach(b => b.classList.remove("on"));
+            btn.classList.add("on");
+            applySettings();
+            blip(660, 0.05);
+          });
+          wrap.appendChild(btn);
+        });
+        row.appendChild(wrap);
       } else {
         const btn = document.createElement("button");
         btn.className = "mc-btn opt-toggle" + (opt.value ? " on" : "");
         btn.textContent = opt.value ? "Activé" : "Désactivé";
         btn.addEventListener("click", () => {
           opt.value = !opt.value;
+          state.settings[opt.key] = opt.value;
           btn.classList.toggle("on", opt.value);
           btn.textContent = opt.value ? "Activé" : "Désactivé";
+          if (opt.key === "fullscreen" && opt.value) toggleFullscreen();
+          else applySettings();
           blip(opt.value ? 660 : 360, 0.05);
         });
         row.appendChild(btn);
@@ -398,7 +289,7 @@
       case "quit": toast("Au revoir ! À bientôt sur Matchly."); break;
       case "lang": toast("Langue : Français (démo)"); break;
       case "resume": closeOverlay(); break;
-      case "quit-title": held = null; setBase("screen-menu"); toast("Partie sauvegardée"); break;
+      case "quit-title": setBase("screen-menu"); toast("Monde quitté"); break;
       case "back": closeOverlay(); break;
       case "refresh": renderServers(); toast("Serveurs actualisés"); break;
       case "add-server": toast("Ajout de serveur (démo)"); break;
@@ -409,8 +300,7 @@
   $$(".screen.overlay").forEach((overlay) => {
     overlay.addEventListener("click", (e) => {
       if (e.target !== overlay) return;
-      if (overlay.id === "screen-inventory") closeInventory();
-      else closeOverlay();
+      closeOverlay();
       document.dispatchEvent(new CustomEvent("matchly:overlay", { detail: { open: false } }));
     });
   });
@@ -421,68 +311,28 @@
     if (b && !b.dataset.hovered) { b.dataset.hovered = "1"; sndHover(); setTimeout(() => delete b.dataset.hovered, 60); }
   });
 
-  /* ---------------- clavier / molette ---------------- */
+  /* ---------------- clavier ---------------- */
   document.addEventListener("keydown", (e) => {
-    const invOpen = $("#screen-inventory").classList.contains("active");
     const pauseOpen = $("#screen-pause").classList.contains("active");
+    const optionsOpen = $("#screen-options").classList.contains("active");
     const gameActive = $("#screen-game").classList.contains("active");
 
     if (e.key === "Escape") {
-      if (invOpen) closeInventory();
+      if (optionsOpen) closeOverlay();
       else if (pauseOpen) closeOverlay();
       else if (gameActive) openOverlay("screen-pause", "screen-game");
       return;
     }
     if (!gameActive) return;
-
-    if (e.key === "e" || e.key === "E") {
-      if (invOpen) closeInventory(); else if (!pauseOpen) openInventory();
-      return;
-    }
-    if (pauseOpen) return;
-    if (e.key >= "1" && e.key <= "9") {
-      state.selected = +e.key - 1; syncSelectedSlot(); renderHotbar(); blip(500, 0.03);
+    // H masque l'interface
+    if (e.key === "h" || e.key === "H") {
+      const btn = $("#btnHideUi");
+      if (btn) btn.click();
     }
   });
 
-  // la molette est gérée par play.js (le canvas recouvre l'écran de jeu)
-
-  /* curseur d'objet qui suit la souris (et le doigt) dans l'inventaire */
-  document.addEventListener("mousemove", (e) => moveCursorTo(e.clientX, e.clientY));
-  document.addEventListener("touchmove", (e) => {
-    if (!held) return;
-    const t = e.touches[0];
-    if (t) moveCursorTo(t.clientX, t.clientY);
-    e.preventDefault();
-  }, { passive: false });
-
-  function moveCursorTo(x, y) {
-    const cur = $("#cursorItem");
-    if (cur.style.display === "block") { cur.style.left = x + "px"; cur.style.top = y + "px"; }
-  }
-
-  /* ---------- tactile : balayage de la barre d'actions ---------- */
-  let swipeStartX = null;
-  const hotbarEl = $("#hotbar");
-  hotbarEl.addEventListener("touchstart", (e) => {
-    swipeStartX = e.touches[0] ? e.touches[0].clientX : null;
-  }, { passive: true });
-  hotbarEl.addEventListener("touchend", (e) => {
-    if (swipeStartX == null) return;
-    const t = e.changedTouches[0];
-    if (!t) return;
-    const dx = t.clientX - swipeStartX;
-    swipeStartX = null;
-    if (Math.abs(dx) > 24) {
-      state.selected = (state.selected + (dx < 0 ? 1 : -1) + 9) % 9;
-      renderHotbar();
-      blip(480, 0.02);
-    }
-  }, { passive: true });
-
   /* ---------- plein écran + orientation paysage ---------- */
   function lockLandscape() {
-    // Android Chrome : le verrouillage d'orientation n'est autorisé qu'en plein écran
     const screen = window.screen;
     if (!screen || !screen.orientation || typeof screen.orientation.lock !== "function") return;
     const modes = ["landscape", "landscape-primary", "landscape-secondary"];
@@ -492,7 +342,7 @@
   }
 
   function toggleFullscreen() {
-    const el = document.documentElement;
+    const el = window.document.documentElement;
     const d = window.document;
     if (!d.fullscreenElement && !d.webkitFullscreenElement) {
       const request = el.requestFullscreen || el.webkitRequestFullscreen;
@@ -518,7 +368,7 @@
       ? window.matchMedia("(pointer: coarse)").matches
       : ("ontouchstart" in window);
     if (!coarse) return;
-    if (window.innerWidth > window.innerHeight) return;   // déjà en paysage
+    if (window.innerWidth > window.innerHeight) return;
     const d = window.document;
     if (d.fullscreenElement || d.webkitFullscreenElement) return;
     toggleFullscreen();
@@ -528,7 +378,7 @@
 
   /* ---------- ajustement des panneaux à l'écran ---------- */
   function fitPanels() {
-    $$(".inv-window, .dialog").forEach((panel) => {
+    $$(".dialog").forEach((panel) => {
       panel.style.transform = "";
       const r = panel.getBoundingClientRect();
       const maxW = window.innerWidth - 12;
@@ -551,7 +401,6 @@
   /* ---------------- démarrage ---------------- */
   function init() {
     $("#panorama").style.backgroundImage = `url("${MC.panorama}")`;
-    renderHotbar(); renderHearts();
     // splash rotatif
     const splash = $("#splash");
     let si = Math.floor(Math.random() * SPLASHES.length);

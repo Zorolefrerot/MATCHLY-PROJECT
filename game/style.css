@@ -301,7 +301,7 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
   position: absolute;
   right: 18px; bottom: 18px;
   display: grid;
-  grid-template-columns: repeat(2, 62px);
+  grid-template-columns: repeat(3, 62px);
   gap: 10px;
   pointer-events: auto;
 }
@@ -317,8 +317,98 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
   cursor: pointer;
 }
 .touch-btn.active { background: rgba(90, 160, 90, 0.55); }
-.touch-jump { grid-column: 2; }
+.touch-btn:active { background: rgba(255, 255, 255, 0.35); }
+/* disposition pensée pour le pouce droit en paysage */
+#touchSprint   { grid-column: 1; grid-row: 1; }
+#touchFlyDown  { grid-column: 2; grid-row: 1; }
+#touchFly      { grid-column: 3; grid-row: 1; }
+#touchMine     { grid-column: 2; grid-row: 2; }
+#touchJump     { grid-column: 3; grid-row: 2; width: 74px; height: 74px; font-size: 32px; }
 body:not(.touch-mode) .touch-controls { display: none; }
+
+/* ---------- écran de chargement ---------- */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #0d1524 0%, #16243a 100%);
+}
+.loading-overlay.active { display: flex; }
+.loading-box {
+  width: min(420px, 74vw);
+  padding: 22px 24px;
+  text-align: center;
+  font-family: var(--mc-font);
+  color: #f2f2f2;
+  background: rgba(0, 0, 0, 0.45);
+  border: 3px solid rgba(0, 0, 0, 0.7);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+}
+.loading-title { font-size: 19px; text-shadow: 2px 2px 0 #000; margin-bottom: 14px; }
+.loading-bar {
+  height: 16px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 2px solid #000;
+  overflow: hidden;
+}
+.loading-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #57ab5a, #8ed35f);
+  transition: width 0.18s ease-out;
+}
+.loading-note { margin-top: 10px; font-size: 13px; opacity: 0.8; }
+
+/* ---------- panneaux d'exploration ---------- */
+.explore-panel {
+  position: absolute;
+  top: 10px;
+  padding: 8px 11px;
+  font-family: var(--mc-font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: #f2f2f2;
+  background: rgba(0, 0, 0, 0.42);
+  border: 2px solid rgba(0, 0, 0, 0.7);
+  text-shadow: 1px 1px 0 #000;
+  pointer-events: none;
+  z-index: 4;
+  max-width: 46vw;
+}
+.explore-panel b { color: #ffe27a; }
+.explore-info  { left: 10px; }
+.explore-stats { right: 10px; text-align: right; }
+
+/* ---------- masquage de l'interface ---------- */
+#screen-game.ui-hidden .explore-panel,
+#screen-game.ui-hidden .crosshair,
+#screen-game.ui-hidden .target-hint,
+#screen-game.ui-hidden .debug-info,
+#screen-game.ui-hidden .pointer-hint { display: none; }
+#screen-game.ui-hidden .hud-corner { opacity: 0.35; }
+.ui-toggle {
+  width: 38px; height: 38px;
+  font-family: var(--mc-font);
+  font-size: 17px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  border: 3px solid rgba(0, 0, 0, 0.6);
+  text-shadow: 2px 2px 0 #000;
+  cursor: pointer;
+}
+.ui-toggle.active { background: rgba(90, 160, 90, 0.6); }
+.hud-corner {
+  position: absolute;
+  right: 10px; top: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  z-index: 6;
+  pointer-events: auto;
+}
 
 /* ---------- orientation paysage obligatoire ---------- */
 #rotateOverlay {

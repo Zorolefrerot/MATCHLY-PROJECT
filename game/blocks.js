@@ -227,6 +227,165 @@
     return g;
   }
 
+  /* ---------- neige ---------- */
+  function snowTop() {
+    const g = noiseFill("#f2f7fb", "snow-top", 9);
+    const r = rng(hashSeed("snow-spark"));
+    for (let i = 0; i < 26; i++) {
+      const x = Math.floor(r() * GRID), y = Math.floor(r() * GRID);
+      g[y][x] = "#ffffff";
+    }
+    return g;
+  }
+  function snowSide() {
+    const g = noiseFill("#8a6a4a", "snow-side", 14);
+    const top = snowTop();
+    for (let y = 0; y < 4; y++) for (let x = 0; x < GRID; x++) g[y][x] = top[y][x];
+    const r = rng(hashSeed("snow-fringe"));
+    for (let x = 0; x < GRID; x++) if (r() < 0.4) g[4][x] = top[0][x];
+    return g;
+  }
+
+  /* ---------- végétation (modèles en croix) ---------- */
+  function shortGrass() {
+    const g = empty();
+    const r = rng(hashSeed("tall-grass"));
+    for (let i = 0; i < 9; i++) {
+      const x = 1 + Math.floor(r() * 14);
+      const height = 6 + Math.floor(r() * 8);
+      const green = r() < 0.5 ? "#4f9e2a" : "#63bb38";
+      for (let y = GRID - height; y < GRID; y++) {
+        const bend = Math.round((GRID - y) * 0.28 * (r() < 0.5 ? 1 : -1));
+        const px = x + bend;
+        if (px < 0 || px >= GRID) continue;
+        g[y][px] = shade(green, (r() - 0.5) * 22);
+      }
+    }
+    return g;
+  }
+  function flower(petal, center, seedName) {
+    const g = empty();
+    const r = rng(hashSeed(seedName));
+    const stemX = 8, baseY = GRID - 1;
+    for (let y = baseY; y > baseY - 8; y--) g[y][stemX] = shade("#3f8f2c", (r() - 0.5) * 16);
+    const topY = baseY - 8;
+    const petals = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+    for (const [dx, dy] of petals) {
+      const x = stemX + dx, y = topY + dy;
+      if (x < 0 || x >= GRID || y < 0 || y >= GRID) continue;
+      g[y][x] = shade(petal, (r() - 0.5) * 18);
+    }
+    g[topY][stemX] = center;
+    g[topY - 1][stemX] = shade(petal, 26);
+    return g;
+  }
+
+  /* ---------- arbres variés ---------- */
+  function birchLog() {
+    const g = noiseFill("#d8d2c4", "birch-bark", 8);
+    const r = rng(hashSeed("birch-marks"));
+    for (let i = 0; i < 7; i++) {
+      const x = Math.floor(r() * GRID), y = Math.floor(r() * GRID);
+      const w = 1 + Math.floor(r() * 3);
+      for (let k = 0; k < w; k++) if (x + k < GRID) g[y][x + k] = "#4a4a44";
+    }
+    return g;
+  }
+  function birchLeaves() {
+    const g = empty();
+    const r = rng(hashSeed("birch-leaves"));
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+      if (r() < 0.18) { g[y][x] = null; continue; }
+      const base = r() < 0.5 ? "#5aa832" : "#74c247";
+      g[y][x] = shade(base, (r() - 0.5) * 26);
+    }
+    return g;
+  }
+  function spruceLog() {
+    const g = noiseFill("#3b2a16", "spruce-bark", 12);
+    const r = rng(hashSeed("spruce-streak"));
+    for (let x = 0; x < GRID; x++) {
+      const d = (r() - 0.5) * 22;
+      for (let y = 0; y < GRID; y++) g[y][x] = shade(g[y][x], d * (y % 2 ? 1 : -1));
+    }
+    return g;
+  }
+  function spruceLeaves() {
+    const g = empty();
+    const r = rng(hashSeed("spruce-leaves"));
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+      if (r() < 0.2) { g[y][x] = null; continue; }
+      const base = r() < 0.5 ? "#2d6b35" : "#3a7d3f";
+      g[y][x] = shade(base, (r() - 0.5) * 24);
+    }
+    return g;
+  }
+  function cactus() {
+    const g = noiseFill("#4c7a32", "cactus", 12);
+    for (let y = 0; y < GRID; y++) { g[y][0] = shade(g[y][0], -28); g[y][GRID - 1] = shade(g[y][GRID - 1], -28); }
+    const r = rng(hashSeed("cactus-spines"));
+    for (let i = 0; i < 14; i++) {
+      const x = 1 + Math.floor(r() * 14), y = Math.floor(r() * GRID);
+      g[y][x] = "#d8e8b0";
+    }
+    return g;
+  }
+  function cactusTop() {
+    const g = noiseFill("#568c38", "cactus-top", 12);
+    for (let x = 0; x < GRID; x++) { g[0][x] = shade(g[0][x], -22); g[GRID - 1][x] = shade(g[0][x], -22); }
+    for (let y = 0; y < GRID; y++) { g[y][0] = shade(g[y][0], -22); g[y][GRID - 1] = shade(g[y][GRID - 1], -22); }
+    return g;
+  }
+  function sandstone() {
+    const g = noiseFill("#dcd0a0", "sandstone", 10);
+    for (let y = 0; y < GRID; y++) {
+      const band = y < 3 || y > 12 ? -22 : y > 6 && y < 9 ? -10 : 0;
+      for (let x = 0; x < GRID; x++) g[y][x] = shade(g[y][x], band);
+    }
+    return g;
+  }
+  function bedrock() {
+    const g = empty();
+    const r = rng(hashSeed("bedrock"));
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+      const v = r();
+      g[y][x] = v < 0.3 ? "#1a1a1a" : v < 0.6 ? "#333333" : v < 0.85 ? "#4d4d4d" : "#666666";
+    }
+    return g;
+  }
+
+  /* ---------- fissures de destruction ---------- */
+  /**
+   * Progression de fissure : 0 (intact) → 9 (bloc sur le point de céder).
+   * Les traits grandissent de façon cumulative d'une étape à l'autre.
+   */
+  function destroyStage(stage) {
+    const g = empty();
+    if (stage <= 0) return g;
+    const r = rng(hashSeed("crack-" + stage));
+    const branches = 2 + stage;
+    for (let b = 0; b < branches; b++) {
+      let x = 2 + Math.floor(r() * (GRID - 4));
+      let y = 2 + Math.floor(r() * (GRID - 4));
+      const steps = 4 + Math.floor(r() * 8);
+      let dx = r() < 0.5 ? 1 : -1, dy = r() < 0.5 ? 1 : -1;
+      for (let s = 0; s < steps; s++) {
+        if (x >= 0 && x < GRID && y >= 0 && y < GRID) g[y][x] = "rgba(12,12,12,0.92)";
+        if (r() < 0.55) x += dx; else y += dy;
+        if (r() < 0.16) { dx = r() < 0.5 ? 1 : -1; dy = r() < 0.5 ? 1 : -1; }
+        if (x < 0 || x >= GRID || y < 0 || y >= GRID) break;
+      }
+    }
+    // assombrissement progressif des pixels déjà fissurés
+    if (stage >= 6) {
+      for (let i = 0; i < stage - 4; i++) {
+        const x = Math.floor(r() * GRID), y = Math.floor(r() * GRID);
+        g[y][x] = "rgba(20,20,20,0.55)";
+      }
+    }
+    return g;
+  }
+
   /* ---------- items (fond transparent) ---------- */
   function torchItem() {
     const g = empty();
@@ -484,8 +643,22 @@
     iron_ore: () => ore("#d9d2c4", "iore"), gold_ore: () => ore("#f2d544", "gore"),
     redstone_ore: () => ore("#e23b3b", "rore"),
     torch: torchItem, apple: appleItem, sword: swordItem, pickaxe: pickaxeItem,
-    book: bookItem, bread: breadItem, stick: stickItem, diamond: diamondItem
+    book: bookItem, bread: breadItem, stick: stickItem, diamond: diamondItem,
+    // matériaux du monde
+    snow_top: snowTop, snow_side: snowSide,
+    short_grass: shortGrass,
+    flower_red: () => flower("#e23b3b", "#f2d544", "flower-red"),
+    flower_yellow: () => flower("#f2d544", "#c98b1f", "flower-yellow"),
+    flower_blue: () => flower("#4a7de0", "#e8e8b0", "flower-blue"),
+    birch_log: birchLog, birch_leaves: birchLeaves,
+    spruce_log: spruceLog, spruce_leaves: spruceLeaves,
+    cactus, cactus_top: cactusTop, sandstone, bedrock,
   };
+
+  /* étapes de destruction (0 → 9) */
+  for (let stage = 0; stage < 10; stage++) {
+    builders["destroy_" + stage] = () => destroyStage(stage);
+  }
 
   const T = {};
   for (const key in builders) T[key] = gridToSVG(builders[key](), 64);

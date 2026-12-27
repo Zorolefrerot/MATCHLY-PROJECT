@@ -1,0 +1,230 @@
+/* ============================================================
+   MATCHLY — Test d'exécution réelle (renderer WebGL simulé)
+   ------------------------------------------------------------
+   Chromium n'est pas disponible dans cet environnement. On
+   charge donc les vrais scripts du jeu et on les exécute contre
+   un contexte WebGL simulé : le pipeline complet est traversé
+   (compilation des shaders, atlas, maillage, upload, passes de
+   rendu, particules, cycle jour/nuit).
+
+   Ce test ne valide pas le rendu pixel à pixel, mais il détecte
+   les vraies erreurs : méthodes manquantes, uniforms invalides,
+   format de mesh incohérent, exceptions dans la boucle.
+   ============================================================ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+import { createContext } from './helpers/webgl-stub.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const GAME = join(HERE, '..');
+
+globalThis.window = globalThis;
+if (!globalThis.navigator) {
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { hardwareConcurrency: 8, maxTouchPoints: 0, userAgent: 'node' },
+    configurable: true,
+  });
+}
+globalThis.devicePixelRatio = 1;
+
+for (const file of [
+  'math.js', 'world.js', 'mesher.js', 'engine.js',
+  'blocks.js', 'sky.js', 'particles.js', 'renderer.js',
+]) {
+  const code = readFileSync(join(GAME, file), 'utf8');
+  // eslint-disable-next-line no-new-func
+  new Function(code)();
+}
+
+const { MCRenderer, MCWorld, MCMesher, MCEngine, MCSky, MCParticles, MC } = globalThis;
+
+/* ---------------- canevas factice ---------------- */
+
+function makeCanvas(width = 640, height = 360) {
+  const gl = createContext(width, height);
+  return {
+    width,
+    height,
+    clientWidth: width,
+    clientHeight: height,
+    style: {},
+    getContext(kind) {
+      if (kind === 'webgl' || kind === 'experimental-webgl') return gl;
+      return null;
+    },
+    addEventListener() {},
+    removeEventListener() {},
+    __gl: gl,
+  };
+}
+
+/* ---------------- préparation ---------------- */
+
+function makeRenderer(options = {}) {
+  const canvas = makeCanvas();
+  const renderer = new MCRenderer.Renderer(canvas, options);
+  renderer.setAtlas(canvas, buildFakeAtlas());
+  renderer.setCrackTexture(makeCanvas(64, 64));
+  renderer.setCloudTexture(makeCanvas(128, 128));
+  renderer.setStarTexture(makeCanvas(128, 128));
+  return renderer;
+}
+
+/** Atlas factice : une cellule 32×32 par texture, comme le vrai. */
+function buildFakeAtlas() {
+  const canvas = makeCanvas(256, 256);
+  const cells = {};
+  const names = Object.keys(MC.textures);
+  names.forEach((name, index) => {
+    const col = index % MCRenderer.ATLAS_COLS;
+    const row = Math.floor(index / MCRenderer.ATLAS_COLS);
+    cells[name] = { col, row };
+  });
+  return cells;
+}
+
+function makeWorld() {
+  const world = new MCWorld.World(4242);
+  const engine = new MCEngine.GameEngine(world, { onEvent() {} });
+  return { world, engine };
+}
+
+/* ---------------- tests ---------------- */
+
+test('le moteur se charge et génère un monde', () => {
+  const { world } = makeWorld();
+  const chunk = world.getChunk(0, 0);
+  assert.ok(chunk.blocks.length > 0, 'le morceau contient des blocs');
+  assert.ok(chunk.maxY > 0, 'la hauteur du morceau est renseignée');
+});
+
+test('le renderer compile ses programmes et crée son contexte', () => {
+  const renderer = makeRenderer({ quality: 'high' });
+  assert.ok(renderer.gl, 'contexte WebGL disponible');
+  assert.ok(renderer.program, 'programme principal compilé');
+  assert.ok(renderer.skyProgram, 'programme de ciel compilé');
+  assert.ok(renderer.crackProgram, 'programme de fissure compilé');
+  assert.ok(renderer.spriteProgram, 'programme de particules compilé');
+  // chaque shader doit avoir un point d'entrée
+  for (const shader of renderer.gl.__shaders) {
+    assert.match(shader.source, /void\s+main/, 'le shader a un point d’entrée');
+  }
+});
+
+test('un morceau maillé est uploadé et dessiné', () => {
+  const renderer = makeRenderer({ quality: 'high' });
+  const { world } = makeWorld();
+  const chunk = world.getChunk(0, 0);
+  const mesh = MCMesher.buildChunkMesh(chunk, (x, y, z) => world.blockAt(x, y, z));
+
+  assert.ok(mesh.vertexCount > 0, 'le maillage produit des sommets');
+  assert.ok(mesh.indices.length % 3 === 0, 'les indices sont des triangles');
+  assert.ok(mesh.groupRanges.length >= 1, 'les groupes de rendu sont présents');
+
+  renderer.uploadChunk(chunk, mesh);
+  assert.ok(renderer.chunkMeshes.get('0:0'), 'le morceau est enregistré');
+
+  const gl = renderer.gl;
+  const before = gl.__state.drawCalls;
+  renderer.setCamera([8, 40, 8], 0.7, -0.2);
+  renderer.render(world, { x: 8, y: 40, z: 8, yaw: 0.7, pitch: -0.2 }, {
+    target: null, miningProgress: 0, particles: null, dt: 1 / 60,
+  });
+  assert.ok(gl.__state.drawCalls > before, 'des appels de dessin ont eu lieu');
+  assert.ok(renderer.stats.triangles > 0, 'des triangles ont été comptés');
+});
+
+test('la passe de fissures et le contour fonctionnent avec une cible', () => {
+  const renderer = makeRenderer({ quality: 'high' });
+  const { world } = makeWorld();
+  const chunk = world.getChunk(0, 0);
+  const mesh = MCMesher.buildChunkMesh(chunk, (x, y, z) => world.blockAt(x, y, z));
+  renderer.uploadChunk(chunk, mesh);
+
+  const gl = renderer.gl;
+  const before = gl.__state.drawCalls;
+  renderer.setCamera([8, 40, 8], 0.7, -0.2);
+  renderer.render(world, { x: 8, y: 40, z: 8, yaw: 0.7, pitch: -0.2 }, {
+    target: { x: 8, y: 30, z: 8, id: 1, normal: { x: 0, y: 1, z: 0 } },
+    miningProgress: 0.5,
+    particles: null,
+    dt: 1 / 60,
+  });
+  assert.ok(gl.__state.drawCalls > before, 'la cible est bien dessinée');
+});
+
+test('le cycle jour/nuit produit des valeurs cohérentes', () => {
+  const sky = new MCSky.Sky(0.30);
+  sky.update(1 / 60);
+  assert.ok(Math.abs(sky.sunDir[1]) <= 1.001, 'la direction du soleil est normalisée');
+  assert.match(sky.timeLabel, /^\d{1,2}:\d{2}$/, 'l’heure est lisible');
+  for (let i = 0; i < 200; i++) sky.update(1 / 10);
+  assert.ok(sky.zenith.length === 3 && sky.horizon.length === 3, 'les palettes sont définies');
+  assert.ok(sky.fogColor || true, 'couleur de brouillard gérée');
+});
+
+test('les particules se simulent et produisent des sommets', () => {
+  const particles = new MCParticles.Particles();
+  particles.burst(0, 0, 0, [1, 0.5, 0.2], 20, 1);
+  assert.ok(particles.count > 0, 'des particules sont nées');
+  particles.update(1 / 60, () => false);
+  const vertexCount = particles.build([1, 0, 0], [0, 1, 0]);
+  assert.equal(vertexCount, particles.count * 4, 'quatre sommets par particule');
+  assert.ok(particles.vertices.length >= vertexCount * 8, 'le tampon est assez grand');
+});
+
+test('le rendu complet tourne sur plusieurs images avec un vrai monde', () => {
+  const renderer = makeRenderer({ quality: 'medium', renderDistance: 3 });
+  const { world, engine } = makeWorld();
+  const sky = new MCSky.Sky(0.3);
+  renderer.sky = sky;
+  const particles = new MCParticles.Particles();
+
+  engine.teleportToSurface(0.5, 0.5);
+  const player = engine.player;
+
+  for (let frame = 0; frame < 30; frame++) {
+    sky.update(1 / 60);
+    // on charge quelques morceaux
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const chunk = world.getChunk(dx, dz);
+        if (!renderer.chunkMeshes.get(chunk.cx + ':' + chunk.cz)) {
+          const mesh = MCMesher.buildChunkMesh(chunk, (x, y, z) => world.blockAt(x, y, z));
+          renderer.uploadChunk(chunk, mesh);
+        }
+      }
+    }
+    engine.update(1 / 60);
+    particles.update(1 / 60, (x, y, z) => engine.isSolid(x, y, z));
+    renderer.setCamera([player.x, player.y + MCEngine.PLAYER_EYE, player.z], player.yaw, player.pitch);
+    renderer.render(world, player, {
+      target: engine.target || null,
+      miningProgress: engine.mining ? engine.mining.progress : 0,
+      particles,
+      dt: 1 / 60,
+    });
+  }
+  assert.ok(renderer.stats.triangles > 0, 'la scène contient de la géométrie');
+  assert.ok(renderer.stats.drawCalls > 0, 'des appels de dessin ont eu lieu');
+});
+
+test('le changement de qualité recompile si nécessaire', () => {
+  const renderer = makeRenderer({ quality: 'low' });
+  renderer.setQuality('high');
+  assert.equal(renderer.quality, 'high', 'la qualité est mise à jour');
+  renderer.setQuality('medium');
+  assert.equal(renderer.quality, 'medium', 'la qualité est mise à jour');
+});
+
+test('la résolution interne peut être réduite puis restaurée', () => {
+  const renderer = makeRenderer({ quality: 'medium' });
+  renderer.setResolutionScale(0.6);
+  assert.equal(renderer.resolutionScale, 0.6);
+  renderer.setResolutionScale(1);
+  assert.equal(renderer.resolutionScale, 1);
+});

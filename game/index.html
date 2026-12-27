@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>MATCHLY — Matchly Edition</title>
-  <meta name="description" content="MATCHLY — interface de jeu voxel en pixel-art : monde, barre d'actions, inventaire et craft." />
+  <meta name="description" content="MATCHLY — monde voxel 3D explorable : biomes, cycle jour/nuit, ombres, eau et reliefs. Optimisé pour mobile en paysage." />
   <meta name="theme-color" content="#1a1a1a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -25,7 +25,7 @@
     <div class="splash" id="splash">Jeu de cave !</div>
 
     <nav class="menu-panel">
-      <button class="mc-btn" data-action="singleplayer">Jouer en solo</button>
+      <button class="mc-btn" data-action="singleplayer">Explorer le monde</button>
       <button class="mc-btn" data-action="multiplayer">Multijoueur</button>
       <button class="mc-btn" data-action="realms">Realms</button>
       <button class="mc-btn" data-action="options">Options</button>
@@ -37,20 +37,33 @@
 
     <div class="menu-footer">
       <div class="footer-brand">Matchly&nbsp;Studios</div>
-      <div class="footer-version" id="footerVersion">Matchly v0.1 · Java Edition</div>
-      <div class="footer-copy">Ne pas distribuer — démo d’interface</div>
+      <div class="footer-version" id="footerVersion">Matchly v0.2 · Exploration</div>
+      <div class="footer-copy">Monde infini — exploration libre</div>
     </div>
   </section>
 
-  <!-- ===================== JEU (HUD) ===================== -->
+  <!-- ===================== JEU (exploration 3D) ===================== -->
   <section id="screen-game" class="screen">
     <canvas id="gameCanvas"></canvas>
     <div id="glFallback"><div id="glFallbackMessage">WebGL indisponible.</div></div>
+
+    <!-- chargement du monde -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-box">
+        <div class="loading-title">Génération du monde…</div>
+        <div class="loading-bar"><div class="loading-fill" id="loadingFill"></div></div>
+        <div class="loading-note" id="loadingNote">Textures et relief</div>
+      </div>
+    </div>
 
     <div class="crosshair"></div>
     <div class="target-hint" id="targetHint"></div>
     <div class="mining-bar" id="miningBar"></div>
     <div class="pointer-hint" id="pointerHint">Clique pour regarder autour de toi</div>
+
+    <!-- panneaux d'exploration -->
+    <div class="explore-panel explore-info" id="exploreInfo"></div>
+    <div class="explore-panel explore-stats" id="exploreStats"></div>
 
     <!-- commandes tactiles -->
     <div class="touch-controls" id="touchControls">
@@ -59,29 +72,22 @@
       </div>
       <div class="touch-zone touch-look" id="touchLookZone"></div>
       <div class="touch-buttons">
-        <button class="touch-btn" id="touchSprint" title="Courir">»</button>
-        <button class="touch-btn" id="touchFly" title="Voler">✈</button>
-        <button class="touch-btn touch-mine" id="touchMine" title="Miner">⛏</button>
-        <button class="touch-btn touch-place" id="touchPlace" title="Poser">▣</button>
-        <button class="touch-btn touch-jump" id="touchJump" title="Sauter">▲</button>
+        <button class="touch-btn" id="touchSprint" title="Courir" aria-label="Courir">»</button>
+        <button class="touch-btn" id="touchFly" title="Voler" aria-label="Voler">✈</button>
+        <button class="touch-btn" id="touchFlyDown" title="Descendre" aria-label="Descendre">▼</button>
+        <button class="touch-btn touch-mine" id="touchMine" title="Miner" aria-label="Miner">⛏</button>
+        <button class="touch-btn touch-jump" id="touchJump" title="Sauter" aria-label="Sauter">▲</button>
       </div>
     </div>
 
     <div class="hud">
-      <div class="hud-left">
-        <div class="hearts" id="hearts"></div>
-        <div class="armor" id="armor"></div>
-      </div>
-      <div class="hud-right">
-        <div class="food" id="food"></div>
-      </div>
       <div class="hud-bottom">
-        <div class="xp-wrap"><div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div></div>
-        <div class="hotbar" id="hotbar"></div>
+        <div class="debug-info" id="debugInfo"></div>
       </div>
-      <div class="hud-hint">E&nbsp;: inventaire · Échap&nbsp;: pause · 1-9&nbsp;: emplacement · molette&nbsp;: défiler</div>
-      <div class="debug-info" id="debugInfo"></div>
-      <button class="fs-button" id="fsButton" title="Plein écran" aria-label="Plein écran"></button>
+      <div class="hud-corner">
+        <button class="ui-toggle" id="btnHideUi" title="Masquer l'interface" aria-label="Masquer l'interface">◲</button>
+        <button class="fs-button" id="fsButton" title="Plein écran" aria-label="Plein écran"></button>
+      </div>
     </div>
   </section>
 
@@ -99,43 +105,7 @@
       <h2 class="panel-title">Jeu en pause</h2>
       <button class="mc-btn" data-action="resume">Reprendre</button>
       <button class="mc-btn" data-action="options">Options</button>
-      <button class="mc-btn" data-action="quit-title">Sauvegarder et quitter</button>
-    </div>
-  </section>
-
-  <!-- ===================== INVENTAIRE ===================== -->
-  <section id="screen-inventory" class="screen overlay">
-    <div class="inv-window">
-      <div class="inv-player">
-        <div class="inv-section-label">Équipement</div>
-        <div class="inv-top">
-          <div class="inv-armor" id="invArmor"></div>
-          <div class="inv-character">
-            <div class="char-body"></div>
-            <div class="char-head"></div>
-            <div class="char-arm"></div>
-            <div class="char-leg"></div>
-          </div>
-        </div>
-        <div class="inv-section-label">Fabrication</div>
-        <div class="inv-craft-row">
-          <div class="inv-craft" id="invCraft"></div>
-          <div class="craft-arrow"></div>
-          <div class="inv-result-slot" id="invResult"></div>
-        </div>
-      </div>
-
-      <div class="inv-main">
-        <div class="inv-section-label">Inventaire</div>
-        <div class="inv-storage" id="invStorage"></div>
-        <div class="inv-section-label">Raccourcis</div>
-        <div class="inv-hotbar" id="invHotbar"></div>
-      </div>
-
-      <div class="inv-offhand-wrap">
-        <div class="inv-section-label">Main gauche</div>
-        <div class="inv-offhand" id="invOffhand"></div>
-      </div>
+      <button class="mc-btn" data-action="quit-title">Quitter le monde</button>
     </div>
   </section>
 
@@ -161,8 +131,6 @@
     </div>
   </section>
 
-  <!-- curseur d'objet (inventaire) -->
-  <div id="cursorItem" class="cursor-item"></div>
   <!-- bandeau de notification -->
   <div id="toast" class="toast"></div>
 
@@ -172,6 +140,8 @@
   <script src="mesher.js"></script>
   <script src="engine.js"></script>
   <script src="renderer.js"></script>
+  <script src="sky.js"></script>
+  <script src="particles.js"></script>
   <script src="game.js"></script>
   <script src="play.js"></script>
   <script src="creator.js"></script>

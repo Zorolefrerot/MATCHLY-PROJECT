@@ -36,6 +36,14 @@ const PALETTE = {
   coal_ore: [44, 44, 44], iron_ore: [217, 210, 196],
   gold_ore: [242, 213, 68], diamond_ore: [54, 224, 200],
   redstone_ore: [226, 59, 59], obsidian: [27, 16, 48], tnt: [219, 68, 55],
+  // matériaux ajoutés avec la génération enrichie
+  snow_top: [242, 247, 251], snow_side: [150, 128, 104],
+  short_grass: [79, 158, 42],
+  birch_log: [216, 210, 196], birch_leaves: [122, 170, 92],
+  spruce_log: [59, 42, 22], spruce_leaves: [46, 96, 60],
+  cactus: [76, 122, 50], cactus_top: [86, 140, 56],
+  sandstone: [220, 208, 160], bedrock: [70, 70, 74],
+  flower_red: [226, 59, 59], flower_yellow: [242, 213, 68], flower_blue: [74, 125, 224],
 };
 
 /* ---------------- rasteriseur ---------------- */
@@ -49,6 +57,8 @@ function renderFrame(world, player, options = {}) {
     pixels[i * 3] = 126; pixels[i * 3 + 1] = 192; pixels[i * 3 + 2] = 238;
   }
   const depth = new Float32Array(width * height).fill(Infinity);
+  const SKY = [126, 192, 238];
+  const fogNear = 26, fogFar = 92;
 
   const projection = MCMath.mat4();
   const view = MCMath.mat4();
@@ -122,9 +132,13 @@ function renderFrame(world, player, options = {}) {
             const index = py * width + px;
             if (z >= depth[index]) continue;
             depth[index] = z;
-            pixels[index * 3] = Math.min(255, base[0] * factor);
-            pixels[index * 3 + 1] = Math.min(255, base[1] * factor);
-            pixels[index * 3 + 2] = Math.min(255, base[2] * factor);
+            // brouillard atmosphérique : le relief se fond dans le ciel
+            const dist = w0 * screen[0].w + w1 * screen[1].w + w2 * screen[2].w;
+            const fog = Math.max(0, Math.min(1, (dist - fogNear) / (fogFar - fogNear)));
+            const t = fog * fog * (3 - 2 * fog);
+            pixels[index * 3] = Math.min(255, base[0] * factor * (1 - t) + SKY[0] * t);
+            pixels[index * 3 + 1] = Math.min(255, base[1] * factor * (1 - t) + SKY[1] * t);
+            pixels[index * 3 + 2] = Math.min(255, base[2] * factor * (1 - t) + SKY[2] * t);
           }
         }
         drawn++;
@@ -184,7 +198,8 @@ function crc32(buffer) {
 test('le rendu produit une image avec du terrain et du ciel', () => {
   const world = new MCWorld.World(2024);
   const engine = new MCEngine.GameEngine(world);
-  engine.teleportToSurface(0.5, 0.5);
+  const spawn = engine.findSpawn();
+  engine.teleportToSurface(spawn.x, spawn.z);
   const frame = renderFrame(world, engine.player, { width: 200, height: 120, radius: 2 });
   assert.ok(frame.triangles > 100, `peu de triangles rendus : ${frame.triangles}`);
 
@@ -219,13 +234,29 @@ test('les arbres apparaissent dans le rendu', () => {
 });
 
 test('les images de contrôle sont écrites', () => {
-  const world = new MCWorld.World(2024);
+  // point de vue choisi dans une forêt dense : c'est le meilleur
+  // endroit pour juger la génération de terrain
+  const world = new MCWorld.World(4242);
   const engine = new MCEngine.GameEngine(world);
-  engine.teleportToSurface(0.5, 0.5);
-  engine.player.pitch = -0.12;
-  const frame = renderFrame(world, engine.player, { width: 640, height: 360, radius: 4 });
+  engine.teleportToSurface(-24, 184);
+  // vue panoramique : on monte de quelques blocs et on incline le regard
+  engine.player.y += 7;
+  engine.player.pitch = -0.16;
+  engine.player.yaw = 0.6;
+  const frame = renderFrame(world, engine.player, { width: 640, height: 360, radius: 5 });
   const dir = join(GAME, 'preview');
   mkdirSync(dir, { recursive: true });
   writePNG(join(dir, 'monde-3d.png'), frame.pixels, frame.width, frame.height);
   assert.ok(frame.triangles > 1000, `la scène est trop vide : ${frame.triangles}`);
+
+  // seconde vue : depuis un sommet, pour juger le relief et les montagnes
+  const world2 = new MCWorld.World(4242);
+  const engine2 = new MCEngine.GameEngine(world2);
+  engine2.teleportToSurface(-480, -288);
+  engine2.player.y += 6;
+  engine2.player.pitch = -0.12;
+  engine2.player.yaw = 1.1;
+  const peak = renderFrame(world2, engine2.player, { width: 640, height: 360, radius: 5 });
+  writePNG(join(dir, 'monde-3d-relief.png'), peak.pixels, peak.width, peak.height);
+  assert.ok(peak.triangles > 1000, `la vue du relief est trop vide : ${peak.triangles}`);
 });

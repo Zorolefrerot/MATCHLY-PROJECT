@@ -15,8 +15,8 @@ npm run preflight
 ```
 
 Le script rejoue exactement la chaîne de Render : `npm run build`, démarrage du
-serveur, health check `/api/health`, puis contrôle des 15 ressources statiques.
-Il doit afficher **16/16 contrôles réussis**. Ne passe pas à l'étape 1 sinon.
+serveur, health check `/api/health`, puis contrôle des 17 ressources statiques.
+Il doit afficher **18/18 contrôles réussis**. Ne passe pas à l'étape 1 sinon.
 
 ### Étape 1 — Créer le service
 
@@ -35,7 +35,7 @@ Dans Render : **New +** → **Web Service**
 | **Instance Type** | `Free` |
 | **Environment** | `Production` |
 | **Node Version** | `20` *(18+ suffit)* |
-| **Auto-Deploy** | `Yes` |
+| **Auto-Deploy** | `No` — tu lances chaque déploiement à la main depuis Render |
 
 ➜ **Create Web Service**. Le build démarre, puis ton jeu est sur
 `https://matchly-game.onrender.com`.
@@ -44,7 +44,7 @@ Dans Render : **New +** → **Web Service**
 
 ```bash
 node game/scripts/verify-deploy.mjs
-# 16/16 contrôles réussis — le jeu est servi correctement.
+# 18/18 contrôles réussis — le jeu est servi correctement.
 ```
 
 ---
@@ -83,13 +83,13 @@ Les applications sont alors persistées et lisibles via le client `anon`.
 
 ## Redéployer ensuite
 
-**Tu n'as normalement rien à faire.** Le service suit la branche
-`arena/433ae8c6-matchly-project` avec `autoDeployTrigger: commit` : chaque
-`git push` sur cette branche déclenche un build et un redéploiement.
+Le service suit la branche `arena/433ae8c6-matchly-project` mais **en
+déploiement manuel** (`autoDeployTrigger: off`) : un `git push` ne met
+rien en ligne tout seul.
 
-Pour forcer un redéploiement à la main (Render → ton service → **Manual
-Deploy** → *Deploy latest commit*), ou pour redémarrer un service en veille :
-bouton **Manual Deploy** du service.
+Pour mettre en ligne : Render → ton service → **Manual Deploy** → *Deploy
+latest commit*. Le bouton **Manual Deploy** sert aussi à réveiller un
+service en veille.
 
 Après chaque déploiement, contrôle l'instance publique :
 
@@ -139,7 +139,7 @@ Le service créé :
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeployTrigger: commit
+    autoDeployTrigger: off
     envVars:
       - key: NODE_VERSION
         value: 20
@@ -162,10 +162,11 @@ pilote alors les trois services. `shopflow-site` et `matchly-fc-27` y sont
 épinglés sur `main` (leur code est identique à celui de la branche courante),
 `matchly-game` sur `arena/433ae8c6-matchly-project`.
 
-> Le service `matchly-game` suit la branche ci-dessus : chaque `git push` sur
-> cette branche reconstruit et redéploie le jeu (auto-deploy). Si tu fusionnes
-> la branche dans `main`, pense à mettre à jour la ligne `branch:` du
-> `render.yaml` (à la racine **et** dans `game/`).
+> Le service `matchly-game` suit la branche ci-dessus, mais reste en
+> **déploiement manuel** : chaque mise en ligne passe par le bouton
+> *Manual Deploy* du tableau de bord Render. Si tu fusionnes la branche
+> dans `main`, pense à mettre à jour la ligne `branch:` du `render.yaml`
+> (à la racine **et** dans `game/`).
 
 ---
 
@@ -175,7 +176,7 @@ pilote alors les trois services. `shopflow-site` et `matchly-fc-27` y sont
 
 ```bash
 cd game && npm run preflight
-# build + démarrage + health check + 15 ressources → 16/16
+# build + démarrage + health check + 17 ressources → 18/18
 ```
 
 Ou manuellement :
@@ -192,7 +193,7 @@ curl http://localhost:3000/api/health
 ### Vérification du déploiement public
 
 Le script `game/scripts/verify-deploy.mjs` contrôle l'instance publique :
-endpoint de santé, page d'accueil et les 15 ressources 3D.
+endpoint de santé, page d'accueil et les 17 ressources 3D.
 
 ```bash
 node game/scripts/verify-deploy.mjs
@@ -208,9 +209,9 @@ Exemple de sortie réussie :
   Déploiement MATCHLY — https://matchly-game.onrender.com
 
   ✓ /api/health                HTTP 200     46 ms  ok=true version=0.2.0
-  ✓ /index.html                HTTP 200      6 ms  7501 o
+  ✓ /index.html                HTTP 200      6 ms  6198 o
   ...
-  16/16 contrôles réussis — le jeu est servi correctement.
+  18/18 contrôles réussis — le jeu est servi correctement.
 ```
 
 Le code de sortie vaut `0` quand tous les contrôles passent, `1` sinon
@@ -267,8 +268,9 @@ Render génère automatiquement le certificat HTTPS (Let's Encrypt).
 
 Le jeu est servi tel quel : le monde est **généré dans le navigateur**, rien
 n'est stocké côté serveur. Le service ne fait que livrer les fichiers
-(`math.js`, `world.js`, `mesher.js`, `engine.js`, `renderer.js`, `play.js`)
-et l'API. Aucun réglage particulier n'est nécessaire pour le monde 3D.
+(`math.js`, `world.js`, `mesher.js`, `engine.js`, `renderer.js`, `sky.js`,
+`particles.js`, `play.js`) et l'API. Aucun réglage particulier n'est
+nécessaire pour le monde 3D.
 
 ## Note sur le plan gratuit
 

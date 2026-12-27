@@ -13,7 +13,9 @@ services:
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeployTrigger: commit
+    # Déploiement manuel : chaque mise en ligne est déclenchée depuis
+    # le tableau de bord Render (bouton « Manual Deploy »).
+    autoDeployTrigger: off
     envVars:
       - key: NODE_VERSION
         value: 20

@@ -32,9 +32,11 @@
     };
     this.keys = new Set();
     this.mouse = { left: false, right: false };
+    this.move = { forward: 0, strafe: 0 };   // commande analogique (joystick)
+    this.sensitivity = 0.0026;             // radians par pixel
     this.selectedSlot = 0;
     this.mining = null;        // { x, y, z, progress }
-    this.placing = null;
+    this.target = null;        // bloc vise au dernier calcul
     this.events = [];
     this.time = 0;
     this.onEvent = opts.onEvent || (() => {});
@@ -61,12 +63,18 @@
 
   /* ---------------- entrées ---------------- */
 
+  /** Commande analogique (joystick tactile) : avant/arrière et latéral. */
+  GameEngine.prototype.setMove = function (forward, strafe) {
+    this.move.forward = Math.max(-1, Math.min(1, forward || 0));
+    this.move.strafe = Math.max(-1, Math.min(1, strafe || 0));
+  };
+
   GameEngine.prototype.setKey = function (code, down) {
     if (down) this.keys.add(code); else this.keys.delete(code);
   };
 
   GameEngine.prototype.look = function (dx, dy, sensitivity) {
-    const s = (sensitivity || 0.0022);
+    const s = (sensitivity || this.sensitivity || 0.0022);
     this.player.yaw -= dx * s;
     this.player.pitch -= dy * s;
     const limit = Math.PI / 2 - 0.001;
@@ -147,6 +155,10 @@
     let forward = 0, strafe = 0;
     // AZERTY : Z/Q montent et descendent, W/A latéralisent vers la droite
     const has = (...codes) => codes.some((code) => this.keys.has(code));
+    // le joystick tactile donne une commande analogique, le clavier
+    // s'ajoute simplement par-dessus
+    forward += this.move.forward;
+    strafe += this.move.strafe;
     if (has("KeyW", "KeyZ", "ArrowUp")) forward += 1;
     if (has("KeyS", "ArrowDown")) forward -= 1;
     if (has("KeyA", "KeyQ", "ArrowLeft")) strafe -= 1;
@@ -156,7 +168,7 @@
 
     p.sprinting = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
 
-    let speed = p.flying ? FLY_SPEED : p.sprinting ? SPRINT_SPEED : WALK_SPEED;
+    let speed = p.flying ? FLY_SPEED * (p.sprinting ? 1.7 : 1) : p.sprinting ? SPRINT_SPEED : WALK_SPEED;
     if (p.inWater && !p.flying) speed = SWIM_SPEED;
 
     // repère caméra : « droite » = croix(avant, haut) → (-cos, 0, sin)
@@ -171,7 +183,7 @@
     if (p.flying) {
       let vertical = 0;
       if (this.keys.has("Space")) vertical += 1;
-      if (this.keys.has("ControlLeft")) vertical -= 1;
+      if (this.keys.has("ControlLeft") || this.keys.has("ShiftLeft") || this.keys.has("ShiftRight")) vertical -= 1;
       p.vy += (vertical * FLY_SPEED - p.vy) * Math.min(1, 12 * dt);
       p.onGround = false;
     } else if (p.inWater) {
@@ -258,17 +270,27 @@
 
   GameEngine.prototype.updateInteraction = function (dt) {
     const target = this.raycast();
+    this.target = target;
 
     if (this.mouse.left && target) {
+      const block = global.MCWorld.BLOCKS[target.id];
+      // le socle est incassable
+      if (!block || !isFinite(block.hardness)) {
+        this.mining = null;
+        return;
+      }
       if (!this.mining || this.mining.x !== target.x || this.mining.y !== target.y || this.mining.z !== target.z) {
         this.mining = { x: target.x, y: target.y, z: target.z, progress: 0, id: target.id };
       }
-      const block = global.MCWorld.BLOCKS[target.id];
       const hardness = block.hardness || 1;
       this.mining.progress += dt / hardness;
       if (this.mining.progress >= 1) {
         this.world.setBlock(target.x, target.y, target.z, 0);
-        this.emit("break", { x: target.x, y: target.y, z: target.z, id: target.id });
+        this.emit("break", {
+          x: target.x, y: target.y, z: target.z,
+          id: target.id,
+          normal: target.normal,
+        });
         this.mining = null;
       } else {
         this.emit("mining", { ...this.mining });
@@ -277,41 +299,78 @@
       if (this.mining) this.emit("mining", null);
       this.mining = null;
     }
+  };
 
-    if (this.mouse.right && target) {
-      const nx = target.x + target.normal.x;
-      const ny = target.y + target.normal.y;
-      const nz = target.z + target.normal.z;
-      // on ne place pas un bloc à l'intérieur du joueur
-      const p = this.player;
-      const overlaps = nx + 1 > p.x - PLAYER_WIDTH / 2 && nx < p.x + PLAYER_WIDTH / 2 &&
-        ny + 1 > p.y && ny < p.y + PLAYER_HEIGHT &&
-        nz + 1 > p.z - PLAYER_WIDTH / 2 && nz < p.z + PLAYER_WIDTH / 2;
-      if (!overlaps && this.blockAt(nx, ny, nz) === 0) {
-        const blockId = this.selectedBlockId();
-        if (blockId) {
-          this.world.setBlock(nx, ny, nz, blockId);
-          this.emit("place", { x: nx, y: ny, z: nz, id: blockId });
+  /** Bascule le mode vol (double appui espace ou bouton dedie). */
+  GameEngine.prototype.toggleFly = function () {
+    this.player.flying = !this.player.flying;
+    this.player.vy = 0;
+    this.emit("fly", { flying: this.player.flying });
+    return this.player.flying;
+  };
+
+
+  /**
+   * Cherche un point d'apparition sur la terre ferme proche de
+   * l'origine. Sans cela, une graine tombant sur un océan ferait
+   * apparaître le joueur sous l'eau.
+   */
+  GameEngine.prototype.findSpawn = function () {
+    const seed = this.world.seed;
+    const water = global.MCWorld.WATER_LEVEL;
+    const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+    let fallback = null;
+    // spirale d'or : on s'éloigne progressivement de l'origine,
+    // ce qui trouve de la terre ferme en quelques dizaines d'échantillons
+    for (let i = 0; i < 30000; i++) {
+      const radius = 6 * Math.sqrt(i);
+      if (radius > 1400) break;
+      const angle = i * GOLDEN;
+      const x = Math.round(Math.cos(angle) * radius);
+      const z = Math.round(Math.sin(angle) * radius);
+      const terrain = global.MCWorld.terrainAt(x, z, seed);
+      if (terrain.height <= water + 1) continue;
+      if (!fallback) fallback = { x, z, y: terrain.height, biome: terrain.biome };
+      // on privilégie une plaine ou une forêt : plus confortable
+      const comfortable = terrain.height < water + 12 && terrain.biome.key !== "mountains";
+      if (comfortable) return { x, z, y: terrain.height, biome: terrain.biome };
+    }
+    return fallback || { x: 0, z: 0, y: water + 3, biome: null };
+  };
+
+  /**
+   * Place le joueur sur la surface. x et z sont des coordonnées de
+   * bloc. Si la colonne est occupée (arbre, rocher), on cherche une
+   * colonne libre à côté pour éviter d'apparaître dans un tronc.
+   */
+  GameEngine.prototype.teleportToSurface = function (x, z) {
+    const water = global.MCWorld.WATER_LEVEL;
+    let blockX = Math.floor(x), blockZ = Math.floor(z);
+    let ground = this.world.surfaceY(blockX, blockZ);
+
+    const clear = (cx, cz) => {
+      for (let dy = 1; dy <= 3; dy++) {
+        if (this.isSolid(cx, Math.round(ground) + dy, cz)) return false;
+      }
+      return true;
+    };
+
+    if (!clear(blockX, blockZ)) {
+      const offsets = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+      for (const [dx, dz] of offsets) {
+        const cx = blockX + dx, cz = blockZ + dz;
+        const candidate = this.world.surfaceY(cx, cz);
+        if (candidate > water && clear(cx, cz)) {
+          blockX = cx; blockZ = cz; ground = candidate;
+          break;
         }
       }
     }
-  };
 
-  /** Le bloc associé à l'emplacement sélectionné dans la barre d'actions. */
-  GameEngine.prototype.selectedBlockId = function () {
-    const app = global.MATCHLY_APP_STATE;
-    if (!app) return 0;
-    const item = app.hotbar[this.selectedSlot];
-    if (!item) return 0;
-    const name = global.MCWorld.BY_NAME[item.key];
-    return name === undefined ? 0 : name;
-  };
-
-  GameEngine.prototype.teleportToSurface = function (x, z) {
-    const surface = this.world.surfaceY(Math.floor(x), Math.floor(z));
-    this.player.x = x + 0.5;
-    this.player.z = z + 0.5;
-    this.player.y = surface + 2.2;
+    this.player.x = blockX + 0.5;
+    this.player.z = blockZ + 0.5;
+    // on émerge de l'eau : on se place au-dessus de la surface de l'eau
+    this.player.y = ground <= water ? water + 2.4 : ground + 1.2;
     this.player.vy = 0;
   };
 

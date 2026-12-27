@@ -17,6 +17,8 @@ export const ASSETS = [
   'mesher.js',
   'engine.js',
   'renderer.js',
+  'sky.js',
+  'particles.js',
   'play.js',
   'game.js',
   'creator.js',
