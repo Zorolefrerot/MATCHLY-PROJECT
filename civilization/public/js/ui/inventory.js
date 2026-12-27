@@ -104,8 +104,13 @@ export class InventoryPanel {
           <select id="inv-char-sel">${opts}</select>
           <div id="inv-char-detail"></div>`;
         const sel = document.getElementById('inv-char-sel');
+        if (!sel.value) sel.value = people[0]?.id ?? '';
         const render = () => {
           const p = sim.people.find((m) => m.id === sel.value);
+          if (!p) {
+            document.getElementById('inv-char-detail').innerHTML = '<div class="muted">Personnage introuvable.</div>';
+            return;
+          }
           const rows = Object.entries(p.inventory).filter(([, v]) => v > 0)
             .map(([r, v]) => `<tr><td>${RES_LABEL[r] ?? r}</td><td>${v}</td></tr>`).join('');
           document.getElementById('inv-char-detail').innerHTML = `
