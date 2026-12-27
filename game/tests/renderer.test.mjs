@@ -235,3 +235,22 @@ test('les trois presets de qualité existent et sont ordonnés', () => {
     'la distance d’affichage doit croître avec la qualité',
   );
 });
+
+test('si le pilote refuse le shader avec ombres, le monde démarre sans ombres', () => {
+  const gl = createMockGL();
+  const originalShaderSource = gl.shaderSource;
+  // Simule le refus réel : la variante avec ombres est invalide, la
+  // variante de repli (sans uShadowMap) reste valide.
+  let refused = false;
+  gl.shaderSource = (shader, source) => {
+    if (!refused && source.includes('uShadowMap')) {
+      refused = true;
+      source = 'void main(){ float x = ; }';
+    }
+    originalShaderSource(shader, source);
+  };
+  const renderer = new MCRenderer.Renderer(createMockCanvas(gl), { quality: 'medium' });
+  assert.equal(renderer.shadowCodeFailed, true);
+  assert.equal(renderer.shadowsAvailable, false);
+  assert.ok(renderer.program && renderer.program.linked, 'le programme monde est lié sans ombres');
+});

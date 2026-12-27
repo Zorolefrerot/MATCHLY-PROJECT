@@ -611,10 +611,16 @@ void main() {
     this.resize();
   }
 
-  Renderer.prototype.buildPrograms = function () {
-    const gl = this.gl;
-    const taps = this.preset.pcf >= 4 ? 4 : 1;
+  /* Source du fragment monde. `taps` = 1 ou 4 prises d'ombre ; `null`
+     produit une variante SANS ombres (sunShadow vaut toujours 1), utilisée
+     si le pilote refuse la variante avec ombres. */
+  function worldFragmentSource(taps) {
     let fragment = WORLD_FRAGMENT_SHADER;
+    if (taps === null) {
+      fragment = fragment.replace("LIT_COUNT", `
+  lit = 1.0;`);
+      return fragment.replace("LIT_TOTAL", "1");
+    }
     if (taps === 4) {
       fragment = fragment.replace("LIT_COUNT", `
   float shadowTexel = uShadowTexel;
@@ -627,9 +633,23 @@ void main() {
   lit += 1.0 - step(p.z - bias, texture2D(uShadowMap, p.xy).r);`);
     }
     // le nombre de prises d'échantillon doit correspondre au code inséré
-    fragment = fragment.replace("LIT_TOTAL", String(taps));
+    return fragment.replace("LIT_TOTAL", String(taps));
+  }
 
-    this.program = createProgram(gl, WORLD_VERTEX_SHADER, fragment);
+  Renderer.prototype.buildPrograms = function () {
+    const gl = this.gl;
+    const taps = this.preset.pcf >= 4 ? 4 : 1;
+    this.shadowCodeFailed = false;
+    try {
+      this.program = createProgram(gl, WORLD_VERTEX_SHADER, worldFragmentSource(taps));
+    } catch (error) {
+      // Le pilote refuse le code d'ombre : on démarre quand même le monde,
+      // sans ombres, plutôt que d'afficher un écran d'erreur.
+      if (!error || error.code !== "SHADER_COMPILATION_FAILED" || error.shaderType !== "fragment") throw error;
+      console.warn("[MATCHLY] Ombres désactivées, shader refusé :", error.shaderLog);
+      this.shadowCodeFailed = true;
+      this.program = createProgram(gl, WORLD_VERTEX_SHADER, worldFragmentSource(null));
+    }
     this.locations = {
       position: gl.getAttribLocation(this.program, "aPosition"),
       normal: gl.getAttribLocation(this.program, "aNormal"),
@@ -807,6 +827,7 @@ void main() {
     }
     const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
     this.shadowsAvailable = status === gl.FRAMEBUFFER_COMPLETE && !!this.depthTexture;
+    if (this.shadowCodeFailed) this.shadowsAvailable = false;
     if (!this.shadowsAvailable) {
       this.preset = Object.assign({}, this.preset, { shadows: false });
     }
