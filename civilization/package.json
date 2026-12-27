@@ -1,0 +1,16 @@
+{
+  "name": "ai-civilization-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AI Civilization 3D — simulation de civilisations autonomes (web service Node)",
+  "scripts": {
+    "build": "node scripts/check.mjs",
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

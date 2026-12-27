@@ -1,0 +1,26 @@
+# ============================================================
+#  AI Civilization 3D — Blueprint Render
+#  À utiliser si tu crées le service depuis ce dossier
+#  (civilization/). Sinon, le render.yaml de la racine du
+#  dépôt contient déjà le service « civilization-3d ».
+# ============================================================
+services:
+  - type: web
+    name: civilization-3d
+    runtime: node
+    rootDir: .
+    branch: arena/a68b9085-matchly-project
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      # IA optionnelle : si cette clé est configurée, les chefs
+      # délibèrent via l'API gratuite. Sans clé, la délibération
+      # locale (fallback) prend le relais — le jeu fonctionne
+      # toujours. La clé ne quitte jamais le serveur.
+      - key: GEMINI_API_KEY
+        sync: false

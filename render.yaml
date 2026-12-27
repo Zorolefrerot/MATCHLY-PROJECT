@@ -78,3 +78,21 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20
+  # AI Civilization 3D — simulation de civilisations autonomes
+  # (web service Node, rootDir civilization). IA hybride : API
+  # gratuite optionnelle (GEMINI_API_KEY), fallback local automatique.
+  - type: web
+    name: civilization-3d
+    runtime: node
+    rootDir: civilization
+    branch: arena/a68b9085-matchly-project
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: GEMINI_API_KEY
+        sync: false

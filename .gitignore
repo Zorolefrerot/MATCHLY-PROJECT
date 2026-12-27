@@ -18,3 +18,6 @@
 
 # Info de build du web service terrain-3d (générée par npm run build)
 /terrain/build-info.json
+
+# Info de build du web service AI Civilization 3D (générée par npm run build)
+/civilization/build-info.json
