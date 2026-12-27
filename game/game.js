@@ -323,6 +323,16 @@
     }
   });
 
+  /* clic en dehors d'un panneau -> fermeture */
+  $$(".screen.overlay").forEach((overlay) => {
+    overlay.addEventListener("click", (e) => {
+      if (e.target !== overlay) return;
+      if (overlay.id === "screen-inventory") closeInventory();
+      else if (overlay.id === "screen-pause") closeOverlay();
+      else closeOverlay();
+    });
+  });
+
   /* effet sonore au survol des boutons */
   document.addEventListener("mouseover", (e) => {
     const b = e.target.closest(".mc-btn, .server-row, .lang-button");
@@ -338,6 +348,7 @@
     if (e.key === "Escape") {
       if (invOpen) closeInventory();
       else if (pauseOpen) closeOverlay();
+      else if (gameActive) openOverlay("screen-pause", "screen-game");
       return;
     }
     if (!gameActive) return;
