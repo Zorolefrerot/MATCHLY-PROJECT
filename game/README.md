@@ -38,7 +38,7 @@ qu'un relais IA qui garde la clé côté serveur.
 ```bash
 npm ci             # jsdom et analyseur GLSL ES pour les tests
 npm start          # build + serveur sur http://localhost:3000
-npm test           # 94 tests (monde, rendu, interface, API)
+npm test           # 95 tests (monde, rendu, interface, API)
 ```
 
 Les shaders sont analysés de façon synchrone pendant les tests. Si WebGL ou
