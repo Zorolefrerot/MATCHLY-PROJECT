@@ -24,3 +24,6 @@
 
 # Info de build générée par les tests (build-info.json généré localement)
 /civilization/tests/build-info.json
+
+# Dépendances npm du service civilization-3d
+/civilization/node_modules/
