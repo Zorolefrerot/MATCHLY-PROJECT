@@ -84,3 +84,32 @@ test('un morceau ne dépasse jamais 65 535 sommets (index 16 bits)', () => {
   }
   assert.ok(max <= 65535, `trop de sommets dans un morceau : ${max}`);
 });
+
+test('le sens des triangles correspond à la normale (aucune face cachée par erreur)', () => {
+  // Régression : les faces ouest et est étaient retournées ; vues de
+  // l'extérieur, elles disparaissaient et on voyait le sous-sol.
+  // Les plantes sont dessinées des deux côtés : elles sont exclues.
+  const bad = [];
+  const world = new MCWorld.World(7);
+  for (const [cx, cz] of [[0, 0], [-1, 1], [1, -1], [2, 2]]) {
+    const mesh = MCMesher.buildChunkMesh(world.getChunk(cx, cz), (x, y, z) => world.blockAt(x, y, z));
+    for (const group of mesh.groupRanges) {
+      for (let i = 0; i < group.count; i += 3) {
+        const a = mesh.indices[group.offset + i];
+        const b = mesh.indices[group.offset + i + 1];
+        const c = mesh.indices[group.offset + i + 2];
+        const id = mesh.blockIds[a];
+        if (MCWorld.BLOCKS[id] && MCWorld.BLOCKS[id].model === 'cross') continue;
+        const p = (v) => [mesh.positions[v * 3], mesh.positions[v * 3 + 1], mesh.positions[v * 3 + 2]];
+        const A = p(a), B = p(b), C = p(c);
+        const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+        const w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+        const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        if (!n[0] && !n[1] && !n[2]) continue;
+        const N = [mesh.normals[a * 3], mesh.normals[a * 3 + 1], mesh.normals[a * 3 + 2]];
+        if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] <= 0) bad.push(`face ${mesh.faceIds[a]} bloc ${id}`);
+      }
+    }
+  }
+  assert.deepEqual(bad.slice(0, 5), [], `${bad.length} triangles retournés`);
+});
