@@ -405,6 +405,22 @@ test('la variante d’ombres filtrées (4 taps) est valide', () => {
   assert.match(fragment.source, /float\s+shadowTexel\s*=\s*uShadowTexel/);
 });
 
+test('le validateur refuse un ternaire dont la condition est un float', () => {
+  // Erreur réelle relevée sur Mali-G52 : « boolean expression expected ».
+  const numericCondition = checkGlsl(
+    'void main(){ float lit = 0.0; lit += step(0.1, 0.2) ? 0.0 : 1.0; gl_FragColor = vec4(lit); }',
+    { stage: 'fragment' },
+  );
+  assert.equal(numericCondition.ok, false);
+  assert.match(numericCondition.error, /ternaire numérique/);
+
+  const booleanCondition = checkGlsl(
+    'void main(){ float lit = 0.0; lit += (step(0.1, 0.2) > 0.5) ? 0.0 : 1.0; gl_FragColor = vec4(lit); }',
+    { stage: 'fragment' },
+  );
+  assert.equal(booleanCondition.ok, true);
+});
+
 test('le validateur GLSL rejette les erreurs qu’il ne doit pas laisser passer', () => {
   const invalidSyntax = checkGlsl('void main(){ float x = ; }', { stage: 'vertex' });
   assert.equal(invalidSyntax.ok, false);

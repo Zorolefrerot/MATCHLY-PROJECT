@@ -71,6 +71,31 @@ function findVariableFunctionConflicts(ast) {
   return [...conflicts].sort();
 }
 
+/** Fonctions intégrées GLSL ES 1.00 qui renvoient un float (ou vec). */
+const FLOAT_RETURNING_BUILTINS = new Set([
+  "step", "smoothstep", "clamp", "mix", "min", "max", "abs", "fract", "floor",
+  "ceil", "sin", "cos", "pow", "exp", "log", "sqrt", "dot", "length", "distance",
+]);
+
+/**
+ * Repère `cond ? a : b` dont la condition est un appel numérique. En GLSL
+ * ES, la condition du ternaire doit être un bool : `step(...) ? 0.0 : 1.0`
+ * est refusé par le pilote (« boolean expression expected »).
+ */
+function findNumericTernaryConditions(ast) {
+  const found = [];
+  walkAst(ast.program, (node) => {
+    if (node.type !== "ternary") return;
+    const expr = node.expression;
+    if (!expr || expr.type !== "function_call") return;
+    const name = typeof expr.identifier === "string"
+      ? expr.identifier
+      : expr.identifier && expr.identifier.identifier;
+    if (name && FLOAT_RETURNING_BUILTINS.has(name)) found.push(name);
+  });
+  return [...new Set(found)].sort();
+}
+
 /**
  * Vérifie une source GLSL.
  *
@@ -108,6 +133,15 @@ export function checkGlsl(source, options = {}) {
       ok: false,
       error: `${stage} : variable utilisée comme fonction, nom masquant une fonction GLSL — ${conflicts.join(", ")}`,
       conflicts,
+    };
+  }
+
+  const numericTernaries = findNumericTernaryConditions(ast);
+  if (numericTernaries.length) {
+    return {
+      ok: false,
+      error: `${stage} : condition de ternaire numérique (boolean attendu) — ${numericTernaries.join(", ")}`,
+      conflicts: [],
     };
   }
 

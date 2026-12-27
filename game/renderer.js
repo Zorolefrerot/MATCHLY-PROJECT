@@ -618,13 +618,13 @@ void main() {
     if (taps === 4) {
       fragment = fragment.replace("LIT_COUNT", `
   float shadowTexel = uShadowTexel;
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2(-shadowTexel, -shadowTexel)).r) ? 0.0 : 1.0;
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2( shadowTexel, -shadowTexel)).r) ? 0.0 : 1.0;
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2(-shadowTexel,  shadowTexel)).r) ? 0.0 : 1.0;
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy + vec2( shadowTexel,  shadowTexel)).r) ? 0.0 : 1.0;`);
+  lit += 1.0 - step(p.z - bias, texture2D(uShadowMap, p.xy + vec2(-shadowTexel, -shadowTexel)).r);
+  lit += 1.0 - step(p.z - bias, texture2D(uShadowMap, p.xy + vec2( shadowTexel, -shadowTexel)).r);
+  lit += 1.0 - step(p.z - bias, texture2D(uShadowMap, p.xy + vec2(-shadowTexel,  shadowTexel)).r);
+  lit += 1.0 - step(p.z - bias, texture2D(uShadowMap, p.xy + vec2( shadowTexel,  shadowTexel)).r);`);
     } else {
       fragment = fragment.replace("LIT_COUNT", `
-  lit += step(p.z - bias, texture2D(uShadowMap, p.xy).r) ? 0.0 : 1.0;`);
+  lit += 1.0 - step(p.z - bias, texture2D(uShadowMap, p.xy).r);`);
     }
     // le nombre de prises d'échantillon doit correspondre au code inséré
     fragment = fragment.replace("LIT_TOTAL", String(taps));
