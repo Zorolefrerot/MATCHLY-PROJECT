@@ -45,8 +45,9 @@ services:
     name: matchly-game
     runtime: node
     rootDir: game
+    branch: arena/433ae8c6-matchly-project
     plan: free
-    buildCommand: npm run build
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true

@@ -16,7 +16,7 @@ Dans Render : **New +** → **Web Service**
 | **Branch** | `arena/433ae8c6-matchly-project` *(la branche courante)* |
 | **Root Directory** | `game` |
 | **Runtime** | `Node` |
-| **Build Command** | `npm run build` |
+| **Build Command** | `npm ci && npm run build` |
 | **Start Command** | `npm start` |
 | **Health Check Path** | `/api/health` |
 | **Instance Type** | `Free` |
@@ -65,8 +65,9 @@ Le `render.yaml` de la racine du dépôt contient déjà le service :
     name: matchly-game
     runtime: node
     rootDir: game
+    branch: arena/433ae8c6-matchly-project
     plan: free
-    buildCommand: npm run build
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
@@ -81,7 +82,13 @@ Le `render.yaml` de la racine du dépôt contient déjà le service :
         sync: false
 ```
 
-Dans Render : **New +** → **Blueprint** → sélectionne le dépôt.
+Dans Render : **New +** → **Blueprint** → sélectionne le dépôt, puis choisis la
+branche `arena/433ae8c6-matchly-project`.
+
+> Le service `matchly-game` suit la branche ci-dessus : chaque `git push` sur
+> cette branche reconstruit et redéploie le jeu (auto-deploy). Si tu fusionnes
+> la branche dans `main`, pense à mettre à jour la ligne `branch:` du
+> `render.yaml` (à la racine **et** dans `game/`).
 
 > ⚠️ Le service `shopflow-site` du `render.yaml` pointe vers la branche
 > `arena/0b9f89cc-matchly-project`. Si tu veux que ShopFlow se reconstruise
@@ -94,7 +101,7 @@ Dans Render : **New +** → **Blueprint** → sélectionne le dépôt.
 
 ```bash
 # build + démarrage local (identique à Render)
-cd game && npm start
+cd game && npm ci && npm start
 
 # dans un autre terminal
 curl http://localhost:3000/api/health
@@ -146,6 +153,13 @@ Ton service → **Settings** → **Custom Domains** → ajoute `jeu.tondomaine.c
 Render génère automatiquement le certificat HTTPS (Let's Encrypt).
 
 ---
+
+## Le monde voxel 3D
+
+Le jeu est servi tel quel : le monde est **généré dans le navigateur**, rien
+n'est stocké côté serveur. Le service ne fait que livrer les fichiers
+(`math.js`, `world.js`, `mesher.js`, `engine.js`, `renderer.js`, `play.js`)
+et l'API. Aucun réglage particulier n'est nécessaire pour le monde 3D.
 
 ## Note sur le plan gratuit
 

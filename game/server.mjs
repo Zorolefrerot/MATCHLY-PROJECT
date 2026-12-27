@@ -357,6 +357,7 @@ const server = createServer(async (request, response) => {
           : status === 404 ? 'Introuvable.'
           : status === 413 ? 'Contenu trop volumineux.'
           : status === 429 ? 'Trop de requêtes.'
+          : status === 503 ? 'Stockage momentanément indisponible. Réessaie dans un instant.'
           : 'Erreur interne du service.',
       },
     });
