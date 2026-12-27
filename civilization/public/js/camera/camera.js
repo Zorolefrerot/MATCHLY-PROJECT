@@ -14,7 +14,7 @@ export class CameraRig {
     this.sim = sim;
     this.mode = 'orbit';
     this.focus = new THREE.Vector3(WORLD_SIZE / 2, 20, WORLD_SIZE / 2);
-    this.spherical = { r: 90, theta: Math.PI / 4, phi: 0.9 };
+    this.spherical = { r: 90, theta: Math.PI / 4, phi: 0.55 };
     this.target = null; // personnage suivi
     this.keys = new Set();
     this._drag = false;

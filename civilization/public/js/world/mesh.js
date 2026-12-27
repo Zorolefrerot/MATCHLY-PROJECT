@@ -28,7 +28,7 @@ export class WorldMesh {
     this.scene.add(this.group);
 
     this.boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    this.mat = new THREE.MeshLambertMaterial();
+    this.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.chunkMeshes = new Map(); // key -> InstancedMesh
     this.visibleKeys = new Set();
     this.viewRadius = 9; // chunks de rayon autour de la caméra
@@ -147,10 +147,11 @@ export class WorldMesh {
           positions.push(x + 0.5, y + 0.5, z + 0.5);
           // variation déterministe légère par block
           const v = (hash2(x * 73, z * 149 + y * 17, 3) - 0.5) * 0.08;
+          // Three.js attend des couleurs en 0..1 (normalisées)
           colors.push(
-            info.color[0] * (1 + v),
-            info.color[1] * (1 + v),
-            info.color[2] * (1 + v)
+            (info.color[0] * (1 + v)) / 255,
+            (info.color[1] * (1 + v)) / 255,
+            (info.color[2] * (1 + v)) / 255
           );
         }
       }
