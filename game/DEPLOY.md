@@ -58,7 +58,24 @@ Les applications sont alors persistées et lisibles via le client `anon`.
 
 ## Option 2 — Blueprint (tout d'un coup)
 
-Le `render.yaml` de la racine du dépôt contient déjà le service :
+Le dépôt contient deux Blueprints :
+
+| Fichier | Services créés | Quand l'utiliser |
+|---|---|---|
+| `game/render.yaml` | `matchly-game` **seul** | ✅ recommandé — aucun autre service n'est touché |
+| `render.yaml` (racine) | `shopflow-site`, `matchly-fc-27`, `matchly-game` | si tu veux gérer toute la pile d'un coup |
+
+### 2a. Blueprint ciblé (recommandé)
+
+Dans Render : **New +** → **Blueprint**
+
+| Champ | Valeur |
+|---|---|
+| **Repository** | `Zorolefrerot/MATCHLY-PROJECT` |
+| **Branch** | `arena/433ae8c6-matchly-project` |
+| **Blueprint Path** | `game/render.yaml` |
+
+Le service créé :
 
 ```yaml
   - type: web
@@ -82,31 +99,64 @@ Le `render.yaml` de la racine du dépôt contient déjà le service :
         sync: false
 ```
 
-Dans Render : **New +** → **Blueprint** → sélectionne le dépôt, puis choisis la
-branche `arena/433ae8c6-matchly-project`.
+> ⚠️ **La branche du Blueprint doit être `arena/433ae8c6-matchly-project`.**
+> Render lit le fichier `render.yaml` sur la branche choisie : si tu laisses
+> `main`, le service `matchly-game` n'y est pas décrit et ne sera pas créé.
+
+### 2b. Blueprint racine
+
+Même procédure, mais **Blueprint Path** = `render.yaml` (racine) : Render
+pilote alors les trois services. `shopflow-site` et `matchly-fc-27` y sont
+épinglés sur `main` (leur code est identique à celui de la branche courante),
+`matchly-game` sur `arena/433ae8c6-matchly-project`.
 
 > Le service `matchly-game` suit la branche ci-dessus : chaque `git push` sur
 > cette branche reconstruit et redéploie le jeu (auto-deploy). Si tu fusionnes
 > la branche dans `main`, pense à mettre à jour la ligne `branch:` du
 > `render.yaml` (à la racine **et** dans `game/`).
 
-> ⚠️ Le service `shopflow-site` du `render.yaml` pointe vers la branche
-> `arena/0b9f89cc-matchly-project`. Si tu veux que ShopFlow se reconstruise
-> avec tes commits actuels, remplace cette valeur par
-> `arena/433ae8c6-matchly-project` (ou supprime la ligne `branch:`).
-
 ---
 
 ## Vérifier que tout est bon
 
+### Vérification locale (identique à Render)
+
 ```bash
-# build + démarrage local (identique à Render)
+# build + démarrage local
 cd game && npm ci && npm start
 
 # dans un autre terminal
 curl http://localhost:3000/api/health
 # → {"ok":true,"service":"matchly-game","storage":"memory",...}
 ```
+
+### Vérification du déploiement public
+
+Le script `game/scripts/verify-deploy.mjs` contrôle l'instance publique :
+endpoint de santé, page d'accueil et les 15 ressources 3D.
+
+```bash
+node game/scripts/verify-deploy.mjs
+# → teste https://matchly-game.onrender.com
+
+node game/scripts/verify-deploy.mjs https://ton-service.onrender.com
+node game/scripts/verify-deploy.mjs --json   # sortie lisible par une machine
+```
+
+Exemple de sortie réussie :
+
+```
+  Déploiement MATCHLY — https://matchly-game.onrender.com
+
+  ✓ /api/health                HTTP 200     46 ms  ok=true version=0.2.0
+  ✓ /index.html                HTTP 200      6 ms  7501 o
+  ...
+  16/16 contrôles réussis — le jeu est servi correctement.
+```
+
+Le code de sortie vaut `0` quand tous les contrôles passent, `1` sinon
+(`curl https://matchly-game.onrender.com/api/health` reste l'équivalent le
+plus rapide).
 
 Puis dans le navigateur : menu → **Atelier d'apps** → charge un exemple → **Exécuter**.
 
