@@ -54,7 +54,9 @@ function serveStatic(res, pathname) {
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': stat.size,
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+      // Pas de cache prolongé : le jeu évolue souvent, et une version
+      // stale côté navigateur génère des erreurs de fonction introuvables.
+      'Cache-Control': 'no-cache, must-revalidate',
     });
     stream.pipe(res);
   });
