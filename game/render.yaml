@@ -1,0 +1,27 @@
+# ============================================================
+#  MATCHLY — service Render (web service Node)
+#  À utiliser seul si vous créez un Blueprint depuis ce dossier.
+#  Sinon, le render.yaml de la racine contient déjà ce service.
+# ============================================================
+services:
+  - type: web
+    name: matchly-game
+    runtime: node
+    rootDir: game
+    branch: arena/433ae8c6-matchly-project
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    # Déploiement manuel : chaque mise en ligne est déclenchée depuis
+    # le tableau de bord Render (bouton « Manual Deploy »).
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

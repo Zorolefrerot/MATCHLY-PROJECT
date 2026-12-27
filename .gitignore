@@ -9,3 +9,9 @@
 
 # Généré par npm run build:invitation-standalone (fichier de test à partager)
 /invitation-public/
+
+# Maquettes générées de l'interface MATCHLY (game/preview)
+/game/preview/
+
+# Build statique de l'interface MATCHLY (généré)
+/game/public/

@@ -2,12 +2,12 @@ services:
   - type: web
     name: shopflow-site
     runtime: node
-    branch: arena/0b9f89cc-matchly-project
+    branch: main
     plan: free
     buildCommand: npm --prefix shopflow ci && npm run build:hosted
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: GEMINI_API_KEY
         sync: false
@@ -32,11 +32,34 @@ services:
     name: matchly-fc-27
     runtime: node
     rootDir: matchly-fc
+    branch: main
     plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION
         value: 20
+  # MATCHLY — jeu + plateforme d'applications (web service Node, rootDir game)
+  - type: web
+    name: matchly-game
+    runtime: node
+    rootDir: game
+    branch: arena/433ae8c6-matchly-project
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    # Déploiement manuel : chaque mise en ligne est déclenchée depuis
+    # le tableau de bord Render (bouton « Manual Deploy »).
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

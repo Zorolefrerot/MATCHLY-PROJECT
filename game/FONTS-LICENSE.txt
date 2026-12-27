@@ -1,0 +1,19 @@
+Monocraft
+Copyright (c) 2023 Idrees Inc.
+
+Ce sous-ensemble de la police Monocraft est embarqué dans game/fonts.css
+(format WOFF2, encodé en base64) et utilisé pour l'interface MATCHLY.
+
+Monocraft est distribuée sous la SIL Open Font License, Version 1.1
+(https://scripts.sil.org/OFL).
+
+  Page du projet : https://github.com/IdreesInc/Monocraft
+  Licence       : https://github.com/IdreesInc/Monocraft/blob/main/OFL.txt
+
+La SIL Open Font License 1.1 autorise l'incorporation et la redistribution
+de la police dans un produit, y compris commercial, à condition que les
+mentions de droits d'auteur et la licence soient conservées.
+
+Tous les autres éléments graphiques de game/ (textures, panorama, icônes)
+sont générés par le code de game/blocks.js et sont des créations originales
+au style pixel-art ; aucune image extraite de Minecraft n'est utilisée.

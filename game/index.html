@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>MATCHLY — Matchly Edition</title>
+  <meta name="description" content="MATCHLY — monde voxel 3D explorable : biomes, cycle jour/nuit, ombres, eau et reliefs. Optimisé pour mobile en paysage." />
+  <meta name="theme-color" content="#1a1a1a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="favicon.svg" />
+  <link rel="stylesheet" href="fonts.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===================== MENU PRINCIPAL ===================== -->
+  <section id="screen-menu" class="screen active">
+    <div class="panorama" id="panorama"></div>
+    <div class="vignette"></div>
+
+    <h1 class="game-title">MATCHLY<span class="title-sub">Matchly Edition</span></h1>
+    <div class="splash" id="splash">Jeu de cave !</div>
+
+    <nav class="menu-panel">
+      <button class="mc-btn" data-action="singleplayer">Explorer le monde</button>
+      <button class="mc-btn" data-action="multiplayer">Multijoueur</button>
+      <button class="mc-btn" data-action="realms">Realms</button>
+      <button class="mc-btn" data-action="options">Options</button>
+      <button class="mc-btn" data-action="atelier">Atelier d'apps</button>
+      <button class="mc-btn" data-action="quit">Quitter</button>
+    </nav>
+
+    <button class="lang-button" data-action="lang">Langue&nbsp;: Français</button>
+
+    <div class="menu-footer">
+      <div class="footer-brand">Matchly&nbsp;Studios</div>
+      <div class="footer-version" id="footerVersion">Matchly v0.2 · Exploration</div>
+      <div class="footer-copy">Monde infini — exploration libre</div>
+    </div>
+  </section>
+
+  <!-- ===================== JEU (exploration 3D) ===================== -->
+  <section id="screen-game" class="screen">
+    <canvas id="gameCanvas"></canvas>
+    <div id="glFallback">
+      <div class="gl-fallback-box">
+        <div class="gl-fallback-title" id="glFallbackTitle">Rendu 3D indisponible</div>
+        <div class="gl-fallback-message" id="glFallbackMessage">WebGL indisponible.</div>
+        <pre class="gl-fallback-detail" id="glFallbackDetail"></pre>
+      </div>
+    </div>
+
+    <!-- chargement du monde -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-box">
+        <div class="loading-title">Génération du monde…</div>
+        <div class="loading-bar"><div class="loading-fill" id="loadingFill"></div></div>
+        <div class="loading-note" id="loadingNote">Textures et relief</div>
+      </div>
+    </div>
+
+    <div class="crosshair"></div>
+    <div class="target-hint" id="targetHint"></div>
+    <div class="mining-bar" id="miningBar"></div>
+    <div class="pointer-hint" id="pointerHint">Clique pour regarder autour de toi</div>
+
+    <!-- panneaux d'exploration -->
+    <div class="explore-panel explore-info" id="exploreInfo"></div>
+    <div class="explore-panel explore-stats" id="exploreStats"></div>
+
+    <!-- commandes tactiles -->
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-zone touch-move" id="touchMoveZone">
+        <div class="touch-stick" id="touchStick"><div class="touch-knob" id="touchKnob"></div></div>
+      </div>
+      <div class="touch-zone touch-look" id="touchLookZone"></div>
+      <div class="touch-buttons">
+        <button class="touch-btn" id="touchSprint" title="Courir" aria-label="Courir">»</button>
+        <button class="touch-btn" id="touchFly" title="Voler" aria-label="Voler">✈</button>
+        <button class="touch-btn" id="touchFlyDown" title="Descendre" aria-label="Descendre">▼</button>
+        <button class="touch-btn touch-mine" id="touchMine" title="Miner" aria-label="Miner">⛏</button>
+        <button class="touch-btn touch-jump" id="touchJump" title="Sauter" aria-label="Sauter">▲</button>
+      </div>
+    </div>
+
+    <div class="hud">
+      <div class="hud-bottom">
+        <div class="debug-info" id="debugInfo"></div>
+      </div>
+      <div class="hud-corner">
+        <button class="ui-toggle" id="btnHideUi" title="Masquer l'interface" aria-label="Masquer l'interface">◲</button>
+        <button class="fs-button" id="fsButton" title="Plein écran" aria-label="Plein écran"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ORIENTATION PAYSAGE ===================== -->
+  <div id="rotateOverlay">
+    <div class="rotate-icon"></div>
+    <p class="rotate-title">Tourne ton appareil</p>
+    <p class="rotate-sub">MATCHLY se joue en paysage</p>
+    <button class="mc-btn rotate-btn" id="rotateFullscreen">Jouer en plein écran</button>
+  </div>
+
+  <!-- ===================== PAUSE ===================== -->
+  <section id="screen-pause" class="screen overlay">
+    <div class="dialog">
+      <h2 class="panel-title">Jeu en pause</h2>
+      <button class="mc-btn" data-action="resume">Reprendre</button>
+      <button class="mc-btn" data-action="options">Options</button>
+      <button class="mc-btn" data-action="quit-title">Quitter le monde</button>
+    </div>
+  </section>
+
+  <!-- ===================== MULTIJOUEUR ===================== -->
+  <section id="screen-multiplayer" class="screen overlay">
+    <div class="dialog dialog-wide">
+      <h2 class="panel-title">Multijoueur</h2>
+      <div class="server-list" id="serverList"></div>
+      <div class="dialog-actions">
+        <button class="mc-btn mc-btn-sm" data-action="add-server">Ajouter un serveur</button>
+        <button class="mc-btn mc-btn-sm" data-action="refresh">Actualiser</button>
+      </div>
+      <button class="mc-btn" data-action="back">Retour au menu</button>
+    </div>
+  </section>
+
+  <!-- ===================== OPTIONS ===================== -->
+  <section id="screen-options" class="screen overlay">
+    <div class="dialog dialog-wide">
+      <h2 class="panel-title">Options</h2>
+      <div class="options-list" id="optionsList"></div>
+      <button class="mc-btn" data-action="back">Terminé</button>
+    </div>
+  </section>
+
+  <!-- bandeau de notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="blocks.js"></script>
+  <script src="math.js"></script>
+  <script src="world.js"></script>
+  <script src="mesher.js"></script>
+  <script src="engine.js"></script>
+  <script src="renderer.js"></script>
+  <script src="sky.js"></script>
+  <script src="particles.js"></script>
+  <script src="game.js"></script>
+  <script src="play.js"></script>
+  <script src="creator.js"></script>
+</body>
+</html>
