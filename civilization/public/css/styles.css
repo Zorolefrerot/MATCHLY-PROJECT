@@ -55,12 +55,18 @@ body {
   inset: 0;
   z-index: 200;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 24px;
-  text-align: center;
-  font-size: 16px;
+  padding: 16px;
+  text-align: left;
+  font-size: 14px;
   background: #3a2030;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #ffe8f0;
+  line-height: 1.45;
 }
 
 /* ---------- aide ---------- */
