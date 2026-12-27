@@ -217,7 +217,7 @@ export class BuildSystem {
   // Un personnage pose le prochain bloc du chantier.
   constructStep(person, site, dt) {
     if (site.done) return;
-    const block = site.blocks.find((b) => !b.placed);
+    const block = (site.blocks ?? []).find((b) => !b.placed);
     if (!block) {
       this.completeSite(site);
       return;
@@ -227,7 +227,7 @@ export class BuildSystem {
     if (cost) {
       for (const [res, qty] of Object.entries(cost)) {
         if ((person.inventory[res] ?? 0) < qty) {
-          person.task.needMaterial = res; // le sim renvoie au dépôt
+          if (person.task) person.task.needMaterial = res; // le sim renvoie au dépôt
           return;
         }
       }

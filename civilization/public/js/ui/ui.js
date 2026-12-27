@@ -136,7 +136,8 @@ export class UI {
   }
 
   _renderClanSheet(gs) {
-    const c = gs.clans.find((x) => x.id === this.selectedClan);
+    const clans = gs.clans ?? [];
+    const c = clans.find((x) => x.id === this.selectedClan);
     if (!c) return;
     const clan = CLAN_BY_ID[c.id];
     const storage = Object.entries(c.storage)
@@ -181,7 +182,7 @@ export class UI {
           <div><b>Population</b><span>${c.populationAlive} vivants</span></div>
           <div><b>Morale</b><span>${c.morale}%</span></div>
           <div><b>Bâtiments</b><span>${Object.values(c.buildings).reduce((a, b) => a + b, 0)}</span></div>
-          <div><b>Guerre</b><span>${c.war ? '⚔️ contre ' + gs.clans.find((x) => x.id === c.war)?.name : 'none'}</span></div>
+          <div><b>Guerre</b><span>${c.war ? '⚔️ contre ' + clans.find((x) => x.id === c.war)?.name : 'none'}</span></div>
         </div>
         <h3>Stocks du clan</h3>
         <ul class="storage-list">${storage || '<li class="muted">rien stocké</li>'}</ul>

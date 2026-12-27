@@ -275,7 +275,7 @@ export class Sim {
         const pz = Math.round(z + Math.sin(ang) * r);
         const plot = this.farmPlots.get(`${px},${pz}`);
         if (plot && plot.stage === 'mature') return { x: px, z: pz, y: plot.y, kind: 'crop' };
-        const plant = this.world.plants.find((pl) => pl.x === px && pl.z === pz && pl.kind === 'wild');
+        const plant = (this.world.plants ?? []).find((pl) => pl.x === px && pl.z === pz && pl.kind === 'wild');
         if (plant) return { x: px, z: pz, y: plant.y, kind: 'wildplant' };
       }
     }

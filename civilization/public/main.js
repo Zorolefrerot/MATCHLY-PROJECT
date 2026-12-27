@@ -28,10 +28,15 @@ window.addEventListener('error', (e) => {
   if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
     showFatal('Le jeu n’a pas pu se charger : une ressource est introuvable. Vérifiez le déploiement Render (Root Directory : civilization).');
   } else if (e.error) {
-    showFatal('Erreur dans le jeu : ' + (e.error.message || e.error));
+    const stack = e.error.stack ? e.error.stack : String(e.error);
+    showFatal('Erreur dans le jeu : ' + (e.error.message || e.error) + '\n\n' + stack);
   }
 }, true);
-window.addEventListener('unhandledrejection', (e) => showFatal('Erreur pendant le chargement : ' + e.reason));
+window.addEventListener('unhandledrejection', (e) => {
+  const reason = e.reason;
+  const stack = (reason && reason.stack) ? reason.stack : String(reason);
+  showFatal('Erreur pendant le chargement : ' + (reason && reason.message || reason) + '\n\n' + stack);
+});
 setTimeout(() => {
   if (!window.__civBooted) showFatal('Le jeu ne s’est pas lancé : vérifiez WebGL et que le service est déployé à la racine.');
 }, 10000);
@@ -222,19 +227,26 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
 
-  sim.tick(dt);
-  meshRef.update(camera.position);
-  rig.update(dt);
-  updateEnvironment();
+  try {
+    sim.tick(dt);
+    meshRef.update(camera.position);
+    rig.update(dt);
+    updateEnvironment();
 
-  uiTimer += dt;
-  if (uiTimer > 0.5) {
-    uiTimer = 0;
-    ui.refresh();
-    if (inventoryPanel.open) inventoryPanel._render();
+    uiTimer += dt;
+    if (uiTimer > 0.5) {
+      uiTimer = 0;
+      ui.refresh();
+      if (inventoryPanel.open) inventoryPanel._render();
+    }
+
+    renderer.render(scene, camera);
+  } catch (err) {
+    // Capture exacte de la stack pour identifier le site qui jette.
+    const stack = (err && err.stack) ? err.stack : String(err);
+    showFatal('Erreur dans la boucle de rendu : ' + (err.message || err) + '\n\n' + stack);
+    throw err;
   }
-
-  renderer.render(scene, camera);
 
   if (!firstRender) {
     firstRender = true;
