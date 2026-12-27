@@ -191,27 +191,173 @@ img, .item { image-rendering: pixelated; image-rendering: crisp-edges; }
 .footer-copy { color: #9a9a9a; }
 
 /* ===================== MONDE / JEU ===================== */
-.world {
+#gameCanvas {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #5fa8e6 0%, #9fd2f2 45%, #cfeefb 60%);
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #7ec0ee;
+  touch-action: none;
 }
-.world::before { /* horizon : herbe + terre */
-  content: "";
+#glFallback {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 34%;
-  background: linear-gradient(180deg, #6abe30 0%, #6abe30 13%, #7a5536 13%, #7a5536 100%);
-  box-shadow: inset 0 5px 0 rgba(0,0,0,0.18);
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 18px;
+  text-align: center;
+  padding: 18px;
+  z-index: 8;
 }
-.world::after { /* soleil */
-  content: "";
+.mining-bar {
   position: absolute;
-  top: 10%; left: 16%;
-  width: 63px; height: 63px;
-  background: #fff7d6;
-  box-shadow: 0 0 0 6px rgba(255,247,214,0.3);
+  left: 50%;
+  top: calc(50% + 44px);
+  transform: translateX(-50%);
+  width: 120px;
+  height: 6px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 2px solid #000;
+  opacity: 0;
+  transition: opacity 0.12s;
+  pointer-events: none;
+  z-index: 4;
+}
+.mining-bar::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: var(--mine, 0%);
+  background: #f0f0f0;
+}
+.target-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 26px);
+  transform: translateX(-50%);
+  font-size: 16px;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+  z-index: 4;
+}
+.pointer-hint {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  font-size: 18px;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 9px 18px;
+  border: 2px solid #000;
+  z-index: 4;
+  pointer-events: none;
+}
+.debug-info {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  font-family: "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #d8ffd8;
+  text-shadow: 1px 1px 0 #000;
+  white-space: pre;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* ---------- commandes tactiles ---------- */
+.touch-controls { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.touch-zone { position: absolute; bottom: 0; top: 0; pointer-events: auto; }
+.touch-move { left: 0; width: 42%; }
+.touch-look { right: 0; width: 58%; }
+.touch-stick {
+  position: absolute;
+  left: 26px; bottom: 26px;
+  width: 104px; height: 104px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.22);
+  border: 3px solid rgba(255, 255, 255, 0.35);
+}
+.touch-knob {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 44px; height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  border: 3px solid rgba(0, 0, 0, 0.35);
+}
+.touch-buttons {
+  position: absolute;
+  right: 18px; bottom: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 62px);
+  gap: 10px;
+  pointer-events: auto;
+}
+.touch-btn {
+  width: 62px; height: 62px;
+  font-family: var(--mc-font);
+  font-size: 27px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.4);
+  border: 3px solid rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  text-shadow: 2px 2px 0 #000;
+  cursor: pointer;
+}
+.touch-btn.active { background: rgba(90, 160, 90, 0.55); }
+.touch-jump { grid-column: 2; }
+body:not(.touch-mode) .touch-controls { display: none; }
+
+/* ---------- orientation paysage obligatoire ---------- */
+#rotateOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #12161c;
+  color: #fff;
+  text-align: center;
+}
+.rotate-icon {
+  width: 96px; height: 62px;
+  border: 5px solid #fff;
+  border-radius: 8px;
+  animation: rotatePhone 2.4s ease-in-out infinite;
+}
+@keyframes rotatePhone {
+  0%, 30% { transform: rotate(0deg); }
+  55%, 100% { transform: rotate(90deg); }
+}
+.rotate-title { font-size: 27px; margin: 0; text-shadow: 3px 3px 0 #000; }
+.rotate-sub { font-size: 18px; margin: 0; color: #b9c4d0; text-shadow: 2px 2px 0 #000; }
+.rotate-btn {
+  margin-top: 10px;
+  padding: 12px 22px;
+  font-size: 18px;
+  background: #6abe30;
+  color: #fff;
   border: 3px solid #000;
+  box-shadow: 0 4px 0 #2f6b12;
+  cursor: pointer;
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotateOverlay { display: flex; }
 }
 
 .crosshair {

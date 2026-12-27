@@ -33,6 +33,49 @@
   }
   const state = buildState();
 
+  /* Le moteur a besoin de la barre d'actions pour savoir quel bloc poser. */
+  window.MATCHLY_APP_STATE = {
+    hotbar: state.hotbar,
+    addToInventory(blockId, count) {
+      const name = MC.BLOCKS ? null : null;
+      const block = window.MCWorld ? window.MCWorld.BLOCKS[blockId] : null;
+      if (!block) return;
+      const item = { key: block.name, count };
+      for (let i = 0; i < state.hotbar.length; i++) {
+        if (state.hotbar[i] && state.hotbar[i].key === item.key && state.hotbar[i].count < 64) {
+          state.hotbar[i].count = Math.min(64, state.hotbar[i].count + count);
+          renderHotbar();
+          return;
+        }
+      }
+      const empty = state.hotbar.findIndex((s) => !s);
+      if (empty >= 0) { state.hotbar[empty] = item; renderHotbar(); }
+    },
+    showToast(message) { toast(message); },
+    selected: state.selected,
+    setSelected(index) {
+      state.selected = index;
+      syncSelectedSlot();
+      renderHotbar();
+    },
+    playSound(kind) { sndPlace(); },
+    setMiningProgress(progress) {
+      const bar = document.getElementById("miningBar");
+      if (!bar) return;
+      if (!progress) { bar.style.opacity = "0"; bar.style.setProperty("--mine", "0%"); return; }
+      bar.style.opacity = "1";
+      bar.style.setProperty("--mine", Math.round(progress * 100) + "%");
+    },
+    updateDebug(info) {
+      const el = document.getElementById("debugInfo");
+      if (!el) return;
+      el.textContent =
+        info.fps + " fps · " + info.chunks + " chunks · " +
+        Math.round(info.triangles / 1000) + "k triangles\n" +
+        "x " + info.x.toFixed(1) + "  y " + info.y.toFixed(1) + "  z " + info.z.toFixed(1);
+    },
+  };
+
   const MAX = 64;
   const SPLASHES = [
     "Jeu de cave !", "100 % pur jus !", "Commence en minuscule",
@@ -91,7 +134,31 @@
     if (backTarget && !$("#" + backTarget)) backTarget = "screen-menu";
   }
 
-  function startGame() { setBase("screen-game"); renderHotbar(); renderHearts(); toast("Bon jeu !"); }
+  function startGame() {
+    setBase("screen-game");
+    renderHotbar();
+    renderHearts();
+    toast("Bon jeu !");
+    startWorld();
+    document.dispatchEvent(new CustomEvent("matchly:game-start"));
+  }
+
+  /* Démarre le monde voxel (une seule fois). */
+  let worldStarted = false;
+  async function startWorld() {
+    if (worldStarted) {
+      window.MATCHLY_PLAY?.restart();
+      return;
+    }
+    const canvas = document.getElementById("gameCanvas");
+    if (!canvas) return;
+    try {
+      await window.MATCHLY_PLAY.init(canvas);
+      worldStarted = true;
+    } catch (error) {
+      console.error("[Matchly] Monde indisponible", error);
+    }
+  }
 
   /* ---------------- rendu : HUD ---------------- */
   function itemEl(item) {
@@ -115,10 +182,17 @@
         c.className = "count"; c.textContent = item.count;
         slot.appendChild(c);
       }
-      slot.addEventListener("click", () => { state.selected = i; renderHotbar(); blip(500, 0.03); });
+      slot.addEventListener("click", () => { state.selected = i; syncSelectedSlot(); renderHotbar(); blip(500, 0.03); });
       bar.appendChild(slot);
     });
     $("#xpFill").style.width = "42%";
+    syncSelectedSlot();
+  }
+
+  /* La sélection est partagée avec le moteur de jeu. */
+  function syncSelectedSlot() {
+    const engine = window.MATCHLY_GAME && window.MATCHLY_GAME.engine;
+    if (engine) engine.selectedSlot = state.selected;
   }
   function renderHearts() {
     const wrap = $("#hearts"); wrap.innerHTML = "";
@@ -221,7 +295,11 @@
     off.appendChild(makeSlotEl(state.offhand, "offhand", 0));
   }
 
-  function openInventory() { renderInventory(); openOverlay("screen-inventory"); }
+  function openInventory() {
+    renderInventory();
+    openOverlay("screen-inventory");
+    document.dispatchEvent(new CustomEvent("matchly:overlay", { detail: { open: true } }));
+  }
   function closeInventory() { if (held) { /* remettre ce qu'on porte dans le premier emplacement libre */ dropHeld(); } closeOverlay(); renderHotbar(); }
   function dropHeld() {
     if (!held) return;
@@ -332,8 +410,8 @@
     overlay.addEventListener("click", (e) => {
       if (e.target !== overlay) return;
       if (overlay.id === "screen-inventory") closeInventory();
-      else if (overlay.id === "screen-pause") closeOverlay();
       else closeOverlay();
+      document.dispatchEvent(new CustomEvent("matchly:overlay", { detail: { open: false } }));
     });
   });
 
@@ -363,16 +441,11 @@
     }
     if (pauseOpen) return;
     if (e.key >= "1" && e.key <= "9") {
-      state.selected = +e.key - 1; renderHotbar(); blip(500, 0.03);
+      state.selected = +e.key - 1; syncSelectedSlot(); renderHotbar(); blip(500, 0.03);
     }
   });
 
-  document.querySelector(".hotbar")?.addEventListener("wheel", (e) => {
-    if (!$("#screen-game").classList.contains("active")) return;
-    e.preventDefault();
-    state.selected = (state.selected + (e.deltaY > 0 ? 1 : -1) + 9) % 9;
-    renderHotbar(); blip(480, 0.02);
-  }, { passive: false });
+  // la molette est gérée par play.js (le canvas recouvre l'écran de jeu)
 
   /* curseur d'objet qui suit la souris (et le doigt) dans l'inventaire */
   document.addEventListener("mousemove", (e) => moveCursorTo(e.clientX, e.clientY));
@@ -407,17 +480,51 @@
     }
   }, { passive: true });
 
-  /* ---------- plein écran ---------- */
+  /* ---------- plein écran + orientation paysage ---------- */
+  function lockLandscape() {
+    // Android Chrome : le verrouillage d'orientation n'est autorisé qu'en plein écran
+    const screen = window.screen;
+    if (!screen || !screen.orientation || typeof screen.orientation.lock !== "function") return;
+    const modes = ["landscape", "landscape-primary", "landscape-secondary"];
+    for (const mode of modes) {
+      try { screen.orientation.lock(mode); return; } catch (e) { /* on essaie la suivante */ }
+    }
+  }
+
   function toggleFullscreen() {
     const el = document.documentElement;
     const d = window.document;
     if (!d.fullscreenElement && !d.webkitFullscreenElement) {
-      (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el);
+      const request = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (request) {
+        const result = request.call(el, { navigationUI: "hide" });
+        if (result && typeof result.then === "function") {
+          result.then(() => setTimeout(lockLandscape, 120)).catch(() => {});
+        } else {
+          setTimeout(lockLandscape, 350);
+        }
+      }
     } else {
-      (d.exitFullscreen || d.webkitExitFullscreen || function () {}).call(d);
+      const exit = d.exitFullscreen || d.webkitExitFullscreen;
+      if (exit) exit.call(d);
     }
   }
   $("#fsButton").addEventListener("click", (e) => { e.stopPropagation(); toggleFullscreen(); blip(600, 0.05); });
+
+  /* Sur mobile, le jeu se joue en paysage : on propose le plein écran
+     dès que l'écran de jeu s'affiche. */
+  function offerLandscape() {
+    const coarse = typeof window.matchMedia === "function"
+      ? window.matchMedia("(pointer: coarse)").matches
+      : ("ontouchstart" in window);
+    if (!coarse) return;
+    if (window.innerWidth > window.innerHeight) return;   // déjà en paysage
+    const d = window.document;
+    if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    toggleFullscreen();
+  }
+  window.addEventListener("matchly:game-start", offerLandscape);
+  $("#rotateFullscreen")?.addEventListener("click", () => { toggleFullscreen(); blip(600, 0.05); });
 
   /* ---------- ajustement des panneaux à l'écran ---------- */
   function fitPanels() {

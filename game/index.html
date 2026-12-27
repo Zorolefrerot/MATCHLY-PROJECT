@@ -44,8 +44,29 @@
 
   <!-- ===================== JEU (HUD) ===================== -->
   <section id="screen-game" class="screen">
-    <div class="world"></div>
+    <canvas id="gameCanvas"></canvas>
+    <div id="glFallback"><div id="glFallbackMessage">WebGL indisponible.</div></div>
+
     <div class="crosshair"></div>
+    <div class="target-hint" id="targetHint"></div>
+    <div class="mining-bar" id="miningBar"></div>
+    <div class="pointer-hint" id="pointerHint">Clique pour regarder autour de toi</div>
+
+    <!-- commandes tactiles -->
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-zone touch-move" id="touchMoveZone">
+        <div class="touch-stick" id="touchStick"><div class="touch-knob" id="touchKnob"></div></div>
+      </div>
+      <div class="touch-zone touch-look" id="touchLookZone"></div>
+      <div class="touch-buttons">
+        <button class="touch-btn" id="touchSprint" title="Courir">»</button>
+        <button class="touch-btn" id="touchFly" title="Voler">✈</button>
+        <button class="touch-btn touch-mine" id="touchMine" title="Miner">⛏</button>
+        <button class="touch-btn touch-place" id="touchPlace" title="Poser">▣</button>
+        <button class="touch-btn touch-jump" id="touchJump" title="Sauter">▲</button>
+      </div>
+    </div>
+
     <div class="hud">
       <div class="hud-left">
         <div class="hearts" id="hearts"></div>
@@ -59,9 +80,18 @@
         <div class="hotbar" id="hotbar"></div>
       </div>
       <div class="hud-hint">E&nbsp;: inventaire · Échap&nbsp;: pause · 1-9&nbsp;: emplacement · molette&nbsp;: défiler</div>
+      <div class="debug-info" id="debugInfo"></div>
       <button class="fs-button" id="fsButton" title="Plein écran" aria-label="Plein écran"></button>
     </div>
   </section>
+
+  <!-- ===================== ORIENTATION PAYSAGE ===================== -->
+  <div id="rotateOverlay">
+    <div class="rotate-icon"></div>
+    <p class="rotate-title">Tourne ton appareil</p>
+    <p class="rotate-sub">MATCHLY se joue en paysage</p>
+    <button class="mc-btn rotate-btn" id="rotateFullscreen">Jouer en plein écran</button>
+  </div>
 
   <!-- ===================== PAUSE ===================== -->
   <section id="screen-pause" class="screen overlay">
@@ -137,7 +167,13 @@
   <div id="toast" class="toast"></div>
 
   <script src="blocks.js"></script>
+  <script src="math.js"></script>
+  <script src="world.js"></script>
+  <script src="mesher.js"></script>
+  <script src="engine.js"></script>
+  <script src="renderer.js"></script>
   <script src="game.js"></script>
+  <script src="play.js"></script>
   <script src="creator.js"></script>
 </body>
 </html>

@@ -84,6 +84,23 @@
     return g;
   }
 
+  function grassTop() {
+    return noiseFill("#6abe30", "grass-top", 12);
+  }
+
+  function logTop() {
+    const g = noiseFill("#8a6a41", "logtop", 10);
+    const r = rng(hashSeed("logrings"));
+    const cx = 7.5, cy = 7.5;
+    for (let y = 0; y < GRID; y++) {
+      for (let x = 0; x < GRID; x++) {
+        const d = Math.hypot(x - cx, y - cy);
+        if (Math.abs(d - 5) < 0.9 || Math.abs(d - 2.2) < 0.8) g[y][x] = shade(g[y][x], -26);
+      }
+    }
+    return g;
+  }
+
   function planks() {
     const g = noiseFill("#b5894e", "plank", 10);
     for (let y = 0; y < GRID; y++) {
@@ -127,6 +144,27 @@
     for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) g[y][x] = "rgba(206,238,255,0.16)";
     for (let i = 0; i < GRID; i++) { g[0][i] = "#dff4ff"; g[GRID - 1][i] = "#bfe6ff"; g[i][0] = "#dff4ff"; g[i][GRID - 1] = "#bfe6ff"; }
     g[1][1] = "#ffffff"; g[1][GRID - 2] = "#ffffff"; g[GRID - 2][1] = "#ffffff";
+    return g;
+  }
+
+  function leaves() {
+    const g = empty();
+    const r = rng(hashSeed("leaves"));
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+      // trou dans le feuillage (alpha nul)
+      if (r() < 0.16) { g[y][x] = null; continue; }
+      const base = r() < 0.5 ? "#3f8f2c" : "#4ca336";
+      g[y][x] = shade(base, (r() - 0.5) * 26);
+    }
+    return g;
+  }
+
+  function water() {
+    const g = empty();
+    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+      const base = ((x + y) % 2 === 0) ? "#2f6fd0" : "#3a7fe0";
+      g[y][x] = shade(base, (rng(hashSeed("w" + x + y))() - 0.5) * 14);
+    }
     return g;
   }
 
@@ -439,8 +477,9 @@
   const builders = {
     grass, dirt: () => noiseFill("#7a5536", "dirt", 18), stone: () => noiseFill("#8a8a8a", "stone", 10),
     sand: () => noiseFill("#dbd09a", "sand", 12), gravel: () => noiseFill("#8a8783", "gravel", 16),
-    obsidian: () => noiseFill("#1b1030", "obs", 10), planks, log, cobblestone, glass, tnt,
-    crafting_table: craftingTable, furnace, chest, bookshelf,
+    obsidian: () => noiseFill("#1b1030", "obs", 10), planks, log, log_top: logTop,
+    grass_top: grassTop, cobblestone, glass, tnt,
+    crafting_table: craftingTable, furnace, chest, bookshelf, leaves, water,
     diamond_ore: () => ore("#36e0c8", "dore"), coal_ore: () => ore("#2c2c2c", "core"),
     iron_ore: () => ore("#d9d2c4", "iore"), gold_ore: () => ore("#f2d544", "gore"),
     redstone_ore: () => ore("#e23b3b", "rore"),
