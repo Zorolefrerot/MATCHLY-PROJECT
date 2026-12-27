@@ -275,3 +275,15 @@ test('le frustum élimine ce qui est derrière la caméra', () => {
   assert.equal(MCMath.aabbInFrustum(planes, -1, -1, -11, 1, 1, -9), true, "devrait être visible");
   assert.equal(MCMath.aabbInFrustum(planes, -1, -1, 9, 1, 1, 11), false, "devrait être invisible");
 });
+
+test('un bloc posé en hauteur agrandit la hauteur utile du morceau', () => {
+  // Régression : maxY était calculé avec l'identifiant du bloc au lieu de
+  // sa hauteur, donc les blocs posés haut n'étaient pas maillés (trous).
+  const world = new MCWorld.World(5);
+  const chunk = world.getChunk(0, 0);
+  chunk.maxY = 10;
+  const y = 60;   // au-dessus du terrain : doit être de l'air avant la pose
+  assert.equal(world.blockAt(2, y, 2), 0, 'la case de test doit être vide');
+  world.setBlock(2, y, 2, MCWorld.BY_NAME.stone);
+  assert.ok(chunk.maxY >= y + 1, `maxY trop bas : ${chunk.maxY}`);
+});
