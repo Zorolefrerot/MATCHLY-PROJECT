@@ -5,7 +5,20 @@ plateforme d'applications (création, publication, exécution) et le relais IA.
 
 ---
 
-## Option 1 — Créer le service depuis le dashboard Render (recommandé)
+## Runbook — créer le service (une seule fois)
+
+### Étape 0 — Vérifier en local (30 s)
+
+```bash
+cd game
+npm run preflight
+```
+
+Le script rejoue exactement la chaîne de Render : `npm run build`, démarrage du
+serveur, health check `/api/health`, puis contrôle des 15 ressources statiques.
+Il doit afficher **16/16 contrôles réussis**. Ne passe pas à l'étape 1 sinon.
+
+### Étape 1 — Créer le service
 
 Dans Render : **New +** → **Web Service**
 
@@ -24,7 +37,19 @@ Dans Render : **New +** → **Web Service**
 | **Node Version** | `20` *(18+ suffit)* |
 | **Auto-Deploy** | `Yes` |
 
-### Variables d'environnement (optionnelles mais recommandées)
+➜ **Create Web Service**. Le build démarre, puis ton jeu est sur
+`https://matchly-game.onrender.com`.
+
+### Étape 2 — Vérifier l'accès public
+
+```bash
+node game/scripts/verify-deploy.mjs
+# 16/16 contrôles réussis — le jeu est servi correctement.
+```
+
+---
+
+## Variables d'environnement (optionnelles mais recommandées)
 
 | Clé | Valeur | Obligatoire ? |
 |---|---|---|
@@ -56,7 +81,34 @@ Les applications sont alors persistées et lisibles via le client `anon`.
 
 ---
 
-## Option 2 — Blueprint (tout d'un coup)
+## Redéployer ensuite
+
+**Tu n'as normalement rien à faire.** Le service suit la branche
+`arena/433ae8c6-matchly-project` avec `autoDeployTrigger: commit` : chaque
+`git push` sur cette branche déclenche un build et un redéploiement.
+
+Pour forcer un redéploiement à la main (Render → ton service → **Manual
+Deploy** → *Deploy latest commit*), ou pour redémarrer un service en veille :
+bouton **Manual Deploy** du service.
+
+Après chaque déploiement, contrôle l'instance publique :
+
+```bash
+node game/scripts/verify-deploy.mjs https://matchly-game.onrender.com
+```
+
+> ⚠️ **La branche du service est figée dans le dashboard.** Si la branche
+> `arena/433ae8c6-matchly-project` est fusionnée puis supprimée, le service ne
+> recevra plus rien : change la branche suivie dans
+> *Settings → Build & Deploy → Branch*, et mets à jour la ligne `branch:` du
+> `render.yaml` (à la racine **et** dans `game/`).
+
+---
+
+## Option 2 — Créer le service via un Blueprint
+
+Alternative au runbook ci-dessus : Render lit la description du service dans
+un fichier `render.yaml` et le crée tout seul.
 
 Le dépôt contient deux Blueprints :
 
@@ -87,7 +139,7 @@ Le service créé :
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_VERSION
         value: 20
@@ -120,6 +172,13 @@ pilote alors les trois services. `shopflow-site` et `matchly-fc-27` y sont
 ## Vérifier que tout est bon
 
 ### Vérification locale (identique à Render)
+
+```bash
+cd game && npm run preflight
+# build + démarrage + health check + 15 ressources → 16/16
+```
+
+Ou manuellement :
 
 ```bash
 # build + démarrage local

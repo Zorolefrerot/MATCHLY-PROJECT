@@ -9,6 +9,7 @@
     "start": "node build.mjs && node server.mjs",
     "dev": "node build.mjs && node server.mjs",
     "test": "node --test tests/*.test.mjs",
+    "preflight": "node scripts/preflight.mjs",
     "verify:deploy": "node scripts/verify-deploy.mjs",
     "preview": "node build.mjs && node --run serve:preview",
     "serve:preview": "npx --yes serve@14 public"
