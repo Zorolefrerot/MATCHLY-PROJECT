@@ -252,6 +252,19 @@ function animate() {
     }
 
     renderer.render(scene, camera);
+
+    // Diagnostic WebGL : si le rendu échoue (shader invalide), gl.getError()
+    // retourne un code non nul. On affiche le message explicitement.
+    const gl = renderer.getContext();
+    let glErr = gl.getError();
+    if (glErr !== 0) {
+      const msg = 'Erreur WebGL détectée après rendu (code ' + glErr + ').\n' +
+        '0x' + glErr.toString(16) + '\n' +
+        'Ceci indique généralement un shader qui ne compile pas ou une erreur de rendu.\n' +
+        'Vérifiez la console pour les détails du shader.';
+      showFatal(msg);
+      throw new Error('WebGL error ' + glErr);
+    }
   } catch (err) {
     // Capture exacte de la stack pour identifier le site qui jette.
     const stack = (err && err.stack) ? err.stack : String(err);
