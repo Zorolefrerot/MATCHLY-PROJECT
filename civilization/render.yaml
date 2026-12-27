@@ -9,7 +9,7 @@ services:
     name: civilization-3d
     runtime: node
     rootDir: .
-    branch: arena/a68b9085-matchly-project
+    branch: arena/b37c6f09-matchly-project
     plan: free
     buildCommand: npm run build
     startCommand: npm start

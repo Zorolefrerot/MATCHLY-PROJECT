@@ -69,7 +69,7 @@ services:
     name: terrain-3d
     runtime: node
     rootDir: terrain
-    branch: arena/a68b9085-matchly-project
+    branch: arena/b37c6f09-matchly-project
     plan: free
     buildCommand: npm run build
     startCommand: npm start
@@ -85,7 +85,7 @@ services:
     name: civilization-3d
     runtime: node
     rootDir: civilization
-    branch: arena/a68b9085-matchly-project
+    branch: arena/b37c6f09-matchly-project
     plan: free
     buildCommand: npm run build
     startCommand: npm start
