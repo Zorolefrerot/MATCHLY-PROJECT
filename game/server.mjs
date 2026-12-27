@@ -301,9 +301,14 @@ async function serveStatic(request, response, pathname) {
     const info = await stat(filePath);
     if (!info.isFile()) throw new Error('not_file');
     const type = mimeTypes[extname(filePath).toLowerCase()] || 'application/octet-stream';
+    // Le code (HTML, JS, CSS) n'est jamais gardé en cache : sinon un
+    // téléphone peut garder un ancien renderer.js après un déploiement.
+    // Les autres fichiers (polices, images) restent mis en cache.
+    const ext = extname(filePath).toLowerCase();
+    const codeFile = ext === '.html' || ext === '.js' || ext === '.mjs' || ext === '.css';
     response.writeHead(200, {
       'Content-Type': type,
-      'Cache-Control': extname(filePath) === '.html' ? 'no-cache' : 'public, max-age=3600',
+      'Cache-Control': codeFile ? 'no-cache' : 'public, max-age=3600',
     });
     createReadStream(filePath).pipe(response);
   } catch {
