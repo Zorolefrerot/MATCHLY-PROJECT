@@ -117,6 +117,64 @@ export class Brain {
   }
 
   // ---------- tâches ----------
+  // Cherche une ressource récoltable proche : arbre, minerai/roche, plante sauvage.
+  // La ressource la plus proche (dans un rayon raisonnable) est assignée à
+  // task.target, attendu par _doHarvest.
+  _findHarvestTarget(task, sim) {
+    const p = this.person;
+    const world = sim.world;
+    const maxR = 48;
+    let best = null;
+    let bestDist = maxR * maxR;
+
+    const consider = (cand) => {
+      if (!cand) return;
+      const d = dist(p.x, p.z, cand.x, cand.z);
+      if (d <= 2.0) return; // déjà là, pas besoin de re-cibler
+      if (d < bestDist) {
+        bestDist = d;
+        best = cand;
+      }
+    };
+
+    // 1) arbres (world.trees : {x,y,z,height,stage})
+    for (const tr of world.trees) {
+      if (tr.stage < 3) continue;
+      consider({ x: tr.x, y: tr.y, z: tr.z, res: 'wood', kind: 'tree', height: tr.height });
+    }
+
+    // 2) plantes sauvages (world.plants : {x,y,z,stage,kind})
+    for (const pl of world.plants) {
+      if (pl.kind !== 'wild' || pl.stage < 2) continue;
+      consider({ x: pl.x, y: pl.y, z: pl.z, res: 'food', kind: 'plant' });
+    }
+
+    // 3) roches et minerais : scan de la surface autour du personnage
+    // (minerai d'abord, puis roche brute)
+    for (let r = 3; r <= maxR; r += 3) {
+      for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2 + r * 0.11;
+        const wx = Math.round(p.x + Math.cos(ang) * r);
+        const wz = Math.round(p.z + Math.sin(ang) * r);
+        const wy = world.getHeight(wx, wz);
+        for (const [type, res, kind] of [
+          [B.COAL, 'coal', 'ore'],
+          [B.IRON, 'iron', 'ore'],
+          [B.GOLD, 'gold', 'ore'],
+          [B.STONE, 'stone', 'rock'],
+        ]) {
+          if (world.getBlock(wx, wy, wz) === type) {
+            consider({ x: wx, y: wy, z: wz, res, kind });
+            break;
+          }
+        }
+      }
+      if (best) break;
+    }
+
+    if (best) task.target = best;
+  }
+
   assignTask(task) {
     const p = this.person;
     if (!p.alive) return;
