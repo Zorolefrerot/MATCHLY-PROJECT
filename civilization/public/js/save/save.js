@@ -155,7 +155,7 @@ export function deserializeSim(sim, data) {
 
   // personnages
   for (const p of sim.people) {
-    const saved = data.people.find((m) => m.id === p.id);
+    const saved = (data.people ?? []).find((m) => m.id === p.id);
     if (!saved) continue;
     Object.assign(p, saved);
     p.task = null;
@@ -175,7 +175,7 @@ export function deserializeSim(sim, data) {
   sim.world.farmPlots = sim.farmPlots;
   sim.buildSystem.sites = (data.sites ?? []).map((s) => ({
     ...s,
-    blocks: s.blocks.map((b) => ({
+    blocks: (s.blocks ?? []).map((b) => ({
       ...b,
       placed: sim.world.getBlock(s.x + b.dx, s.baseY + b.dy, s.z + b.dz) !== 0,
     })),
