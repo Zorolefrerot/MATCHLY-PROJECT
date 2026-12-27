@@ -24,6 +24,19 @@ function showFatal(message) {
   err.textContent = message;
   console.error(message);
 }
+// Capture TOUS les console.error/warn : Three.js logue les erreurs de
+// shader ici. C'est la source exacte du violet (shader qui ne compile pas).
+const _origError = console.error.bind(console);
+const _origWarn = console.warn.bind(console);
+let _diagBuffer = [];
+console.error = (...args) => {
+  _diagBuffer.push(args.map(String).join(' '));
+  _origError(...args);
+};
+console.warn = (...args) => {
+  _diagBuffer.push('WARN: ' + args.map(String).join(' '));
+  _origWarn(...args);
+};
 window.addEventListener('error', (e) => {
   if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
     showFatal('Le jeu n’a pas pu se charger : une ressource est introuvable. Vérifiez le déploiement Render (Root Directory : civilization).');
@@ -257,13 +270,19 @@ function animate() {
     // retourne un code non nul. On affiche le message explicitement.
     const gl = renderer.getContext();
     let glErr = gl.getError();
+    // Surface aussi les erreurs console capturées (Three.js logue les
+    // erreurs de shader ici — c'est la source exacte du violet).
+    const diag = _diagBuffer.length ? '\n\n--- diagnostic console ---\n' + _diagBuffer.join('\n') : '';
     if (glErr !== 0) {
       const msg = 'Erreur WebGL détectée après rendu (code ' + glErr + ').\n' +
-        '0x' + glErr.toString(16) + '\n' +
-        'Ceci indique généralement un shader qui ne compile pas ou une erreur de rendu.\n' +
-        'Vérifiez la console pour les détails du shader.';
+        '0x' + glErr.toString(16) + diag;
       showFatal(msg);
       throw new Error('WebGL error ' + glErr);
+    }
+    // Si des erreurs console sont apparues (shader échoué), affiche-les.
+    if (diag) {
+      showFatal('Erreur de rendu WebGL détectée (shader invalide).' + diag);
+      throw new Error('shader error logged');
     }
   } catch (err) {
     // Capture exacte de la stack pour identifier le site qui jette.

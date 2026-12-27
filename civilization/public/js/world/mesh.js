@@ -1,8 +1,14 @@
 // ============================================================
-//  Mesh du monde — rendu voxel par chunks avec InstancedMesh
+//  Mesh du monde — rendu voxel par chunks.
 //  Culling des faces (seuls les blocks exposés sont rendus),
 //  mise à jour des chunks modifiés, affichage progressif
 //  selon la position de la caméra.
+//
+//  Rendu simplifié au maximum : BufferGeometry non instancé avec
+//  couleurs de sommets (vertexColors) + MeshBasicMaterial.
+//  C'est le shader le plus basique possible, garanti de fonctionner
+//  sur 100% des WebGL (y compris Android WebView où les shaders
+//  instanciés/instanceColor échouent parfois → écran violet).
 // ============================================================
 import * as THREE from '../../vendor/three.module.js';
 import { B, OPAQUE, BLOCK_INFO } from './blocks.js';
@@ -17,8 +23,6 @@ TRANSPARENT[B.GLASS] = 1;
 TRANSPARENT[B.TORCH] = 1;
 
 const VEC = new THREE.Vector3();
-const QUAT = new THREE.Quaternion();
-const SCALE = new THREE.Vector3(1, 1, 1);
 
 export class WorldMesh {
   constructor(world, scene) {
@@ -27,14 +31,10 @@ export class WorldMesh {
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
-    this.boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    // MeshBasicMaterial : shader le plus simple, fonctionne sur tous les WebGL
-    // (y compris Android WebView où les shaders Lambert/Standard échouent parfois).
-    this.mat = new THREE.MeshBasicMaterial({ vertexColors: true });
-    this.chunkMeshes = new Map(); // key -> InstancedMesh
+    this.chunkMeshes = new Map(); // key -> Mesh (BufferGeometry)
     this.visibleKeys = new Set();
     this.viewRadius = 9; // chunks de rayon autour de la caméra
-    this.workBudget = 6000; // instances à traiter par frame
+    this.workBudget = 6000; // vertices à traiter par frame
     this._pending = []; // chunks à (re)mesher
     this._toRemove = [];
 
@@ -96,7 +96,8 @@ export class WorldMesh {
     const m = this.chunkMeshes.get(key);
     if (m) {
       this.group.remove(m);
-      m.dispose();
+      m.geometry.dispose();
+      m.material.dispose();
       this.chunkMeshes.delete(key);
     }
   }
@@ -110,23 +111,40 @@ export class WorldMesh {
     const existing = this.chunkMeshes.get(key);
     if (existing) {
       this.group.remove(existing);
-      existing.dispose();
+      existing.geometry.dispose();
+      existing.material.dispose();
       this.chunkMeshes.delete(key);
     }
 
-    // Collecte des blocks exposés
+    // Collecte des blocks exposés → vertices + couleurs
     const positions = [];
     const colors = [];
     const baseX = cx * CHUNK;
     const baseZ = cz * CHUNK;
 
     const isTrans = (x, y, z) => {
-      // hors monde → traité comme vide (expose les faces côté bord)
       if (x < 0 || z < 0 || x >= WORLD_SIZE || z >= WORLD_SIZE || y < 0 || y >= WORLD_HEIGHT) {
         return true;
       }
       return TRANSPARENT[world.getBlock(x, y, z)] === 1;
     };
+
+    // 6 faces par block (cube unité centré en x+0.5, y+0.5, z+0.5)
+    // Chaque face = 2 triangles = 4 vertices (non indexé).
+    const FACES = [
+      // normal +Y (haut)
+      { n: [0, 1, 0], v: [[-0.5, 0.5, -0.5], [0.5, 0.5, -0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]] },
+      // normal -Y (bas)
+      { n: [0, -1, 0], v: [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, -0.5, -0.5], [-0.5, -0.5, -0.5]] },
+      // normal +X
+      { n: [1, 0, 0], v: [[0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [0.5, 0.5, 0.5], [0.5, -0.5, 0.5]] },
+      // normal -X
+      { n: [-1, 0, 0], v: [[-0.5, -0.5, 0.5], [-0.5, 0.5, 0.5], [-0.5, 0.5, -0.5], [-0.5, -0.5, -0.5]] },
+      // normal +Z
+      { n: [0, 0, 1], v: [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]] },
+      // normal -Z
+      { n: [0, 0, -1], v: [[0.5, -0.5, -0.5], [-0.5, -0.5, -0.5], [-0.5, 0.5, -0.5], [0.5, 0.5, -0.5]] },
+    ];
 
     for (let lz = 0; lz < CHUNK; lz++) {
       for (let lx = 0; lx < CHUNK; lx++) {
@@ -136,6 +154,7 @@ export class WorldMesh {
           const t = chunk.data[(y * CHUNK + lz) * CHUNK + lx];
           if (t === B.AIR || t === B.WATER) continue;
           const info = BLOCK_INFO[t];
+          if (!info) continue;
           const expose =
             (y === WORLD_HEIGHT - 1 || isTrans(x, y + 1, z)) &&
             (y === 0 || isTrans(x, y - 1, z)) &&
@@ -144,15 +163,19 @@ export class WorldMesh {
             isTrans(x, y, z + 1) &&
             isTrans(x, y, z - 1);
           if (!expose) continue;
-          positions.push(x + 0.5, y + 0.5, z + 0.5);
+
           // variation déterministe légère par block
           const v = (hash2(x * 73, z * 149 + y * 17, 3) - 0.5) * 0.08;
-          // Three.js attend des couleurs en 0..1 (normalisées)
-          colors.push(
-            (info.color[0] * (1 + v)) / 255,
-            (info.color[1] * (1 + v)) / 255,
-            (info.color[2] * (1 + v)) / 255
-          );
+          const r = (info.color[0] * (1 + v)) / 255;
+          const g = (info.color[1] * (1 + v)) / 255;
+          const bl = (info.color[2] * (1 + v)) / 255;
+
+          for (const face of FACES) {
+            for (const vert of face.v) {
+              positions.push(x + 0.5 + vert[0], y + 0.5 + vert[1], z + 0.5 + vert[2]);
+              colors.push(r, g, bl);
+            }
+          }
         }
       }
     }
@@ -162,22 +185,18 @@ export class WorldMesh {
       return;
     }
 
-    const n = positions.length / 3;
-    const mesh = new THREE.InstancedMesh(this.boxGeo, this.mat, n);
-    const colorAttr = new THREE.InstancedBufferAttribute(new Float32Array(colors), 3);
-    mesh.instanceColor = colorAttr;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
 
-    const mat4 = new THREE.Matrix4();
-    for (let i = 0; i < n; i++) {
-      mat4.makeTranslation(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
-      mesh.setMatrixAt(i, mat4);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.chunkKey = key;
     this.group.add(mesh);
     this.chunkMeshes.set(key, mesh);
     chunk.dirty = false;
-    this.workBudget -= n;
+    this.workBudget -= positions.length / 3;
   }
 
   // Rafraîchir un chunk après modification (réinitialise le flag dirty)
@@ -188,7 +207,8 @@ export class WorldMesh {
   dispose() {
     for (const m of this.chunkMeshes.values()) {
       this.group.remove(m);
-      m.dispose();
+      m.geometry.dispose();
+      m.material.dispose();
     }
     this.chunkMeshes.clear();
   }
