@@ -163,7 +163,7 @@ async function handleApi(request, response, pathname, url) {
   /* --- collection d'applications --- */
   if (pathname === '/api/apps') {
     if (method === 'GET') {
-      const status = url.searchParams.get('status');
+      let status = url.searchParams.get('status');
       const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 30));
       const mine = url.searchParams.get('mine') === '1';
       let owner = null;

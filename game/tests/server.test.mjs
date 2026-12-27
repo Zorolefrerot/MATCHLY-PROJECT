@@ -114,6 +114,17 @@ test('modifier et supprimer sa propre application', async () => {
   assert.equal(gone.status, 404);
 });
 
+test('lister les applications sans paramètre ne plante pas', async () => {
+  const { status, json } = await api('/api/apps');
+  assert.equal(status, 200);
+  assert.ok(Array.isArray(json.apps));
+});
+
+test('lister mes applications exige un jeton', async () => {
+  const { status } = await api('/api/apps?mine=1');
+  assert.equal(status, 401);
+});
+
 test('publier une application puis la lister', async () => {
   const created = await api('/api/apps', {
     method: 'POST', token: TOKEN, body: { title: 'Publiée', code: 'ok' },
