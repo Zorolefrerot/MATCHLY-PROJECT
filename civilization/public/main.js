@@ -29,12 +29,16 @@ function showFatal(message) {
 const _origError = console.error.bind(console);
 const _origWarn = console.warn.bind(console);
 let _diagBuffer = [];
+let _diagShader = [];
 console.error = (...args) => {
-  _diagBuffer.push(args.map(String).join(' '));
+  const s = args.map(String).join(' ');
+  _diagBuffer.push(s);
+  if (/shader|Shader|Program|ERROR:|GL_INVALID|link|compile/i.test(s)) _diagShader.push(s);
   _origError(...args);
 };
 console.warn = (...args) => {
-  _diagBuffer.push('WARN: ' + args.map(String).join(' '));
+  const s = args.map(String).join(' ');
+  _diagBuffer.push('WARN: ' + s);
   _origWarn(...args);
 };
 window.addEventListener('error', (e) => {
@@ -79,6 +83,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.debug.checkShaderErrors = true;
 renderer.debug.onShaderError = (gl, program, shaderLog) => {
   const msg = 'Erreur de shader WebGL :\n' + shaderLog;
+  _diagBuffer.push(msg);
+  _diagShader.push(msg);
   showFatal(msg);
 };
 renderer.domElement.addEventListener('webglcontextlost', (e) => {
@@ -282,22 +288,29 @@ function animate() {
     let glErr = gl.getError();
     // Surface aussi les erreurs console capturées (Three.js logue les
     // erreurs de shader ici — c'est la source exacte du violet).
-    const diag = _diagBuffer.length ? '\n\n--- diagnostic console ---\n' + _diagBuffer.join('\n') : '';
+    const diagAll = _diagBuffer.length ? '\n\n--- diagnostic console ---\n' + _diagBuffer.join('\n') : '';
+    const diagShader = _diagShader.length ? '\n\n--- diagnostic shader ---\n' + _diagShader.join('\n') : '';
     if (glErr !== 0) {
       const msg = 'Erreur WebGL détectée après rendu (code ' + glErr + ').\n' +
-        '0x' + glErr.toString(16) + diag;
+        '0x' + glErr.toString(16) + diagAll;
       showFatal(msg);
       throw new Error('WebGL error ' + glErr);
     }
-    // Si des erreurs console sont apparues (shader échoué), affiche-les.
-    if (diag) {
-      showFatal('Erreur de rendu WebGL détectée (shader invalide).' + diag);
+    // Si une vraie erreur de shader a été logguée, affiche-la en détail.
+    if (_diagShader.length) {
+      showFatal('Erreur de rendu WebGL détectée (shader invalide).' + diagShader + diagAll);
       throw new Error('shader error logged');
+    }
+    if (diagAll) {
+      // Autres messages console (warn, infos) : on ne bloque pas le rendu.
+      _origError(diagAll);
     }
   } catch (err) {
     // Capture exacte de la stack pour identifier le site qui jette.
     const stack = (err && err.stack) ? err.stack : String(err);
-    showFatal('Erreur dans la boucle de rendu : ' + (err.message || err) + '\n\n' + stack);
+    const diagAll = _diagBuffer.length ? '\n\n--- diagnostic console ---\n' + _diagBuffer.join('\n') : '';
+    const diagShader = _diagShader.length ? '\n\n--- diagnostic shader ---\n' + _diagShader.join('\n') : '';
+    showFatal('Erreur dans la boucle de rendu : ' + (err.message || err) + '\n\n' + stack + diagShader + diagAll);
     throw err;
   }
 
