@@ -12,7 +12,6 @@ const required = [
   'public/main.js',
   'public/css/styles.css',
   'public/vendor/three.module.js',
-  'public/vendor/three.core.js',
   'public/assets/characters/gemini-clan.png',
   'public/assets/characters/gpt-clan.png',
   'public/assets/characters/grok-clan.png',
