@@ -49,7 +49,7 @@ test('la racine sert le jeu (index.html)', async () => {
 });
 
 test('les assets du jeu sont servis', async () => {
-  for (const f of ['main.js', 'style.css', 'vendor/three.module.js', 'vendor/three.core.js']) {
+  for (const f of ['main.js', 'style.css', 'vendor/three.module.js']) {
     const res = await fetch(`${base}/${f}`);
     assert.equal(res.status, 200, `${f} devrait être servi`);
   }

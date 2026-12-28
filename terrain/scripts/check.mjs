@@ -13,7 +13,6 @@ const required = [
   'style.css',
   'server.mjs',
   'vendor/three.module.js',
-  'vendor/three.core.js',
 ];
 
 const missing = required.filter((f) => !fs.existsSync(path.join(ROOT, f)));

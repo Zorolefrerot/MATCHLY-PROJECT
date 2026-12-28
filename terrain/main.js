@@ -114,11 +114,21 @@ function makeTerrainTexture() {
 }
 
 // ---------- 2. Scène de base ----------
+// Contexte WebGL1 forcé, avec les mêmes attributs que game/ et Civilization :
+// antialias:false, alpha:false, depth:true. Three.js détecte WebGL2 par
+// défaut, mais sur Android les shaders WebGL2 générés échouent (écran
+// violet = shader invalide). WebGL1 est compatible avec tous les
+// navigateurs/Android et supporte MeshStandardMaterial.
 let renderer;
+let glContext = null;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), antialias: true });
+  const canvas = document.getElementById('scene');
+  const attrs = { antialias: false, alpha: false, depth: true };
+  glContext = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
+  if (!glContext) throw new Error('no webgl1 context');
+  renderer = new THREE.WebGLRenderer({ canvas, context: glContext, antialias: false });
 } catch (err) {
-  showError('WebGL indisponible : ce terrain 3D nécessite un navigateur compatible.');
+  showError('WebGL indisponible : ce terrain 3D nécessite un navigateur compatible avec WebGL1.');
   throw err;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
