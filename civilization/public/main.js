@@ -55,11 +55,21 @@ setTimeout(() => {
 }, 10000);
 
 // ---------- scène ----------
+// Contexte WebGL1 forcé, avec les mêmes attributs que le service game/
+// (qui fonctionne sur Android) : antialias:false, alpha:false, depth:true.
+// Three.js détecte WebGL2 automatiquement, mais sur Android les shaders
+// WebGL2 générés échouent (écran violet = shader invalide). WebGL1 est
+// compatible avec tous les navigateurs/Android et supporte nos matériaux.
 let renderer;
+let glContext = null;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), antialias: true });
+  const canvas = document.getElementById('scene');
+  const attrs = { antialias: false, alpha: false, depth: true };
+  glContext = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
+  if (!glContext) throw new Error('no webgl1 context');
+  renderer = new THREE.WebGLRenderer({ canvas, context: glContext, antialias: false });
 } catch (err) {
-  showFatal('WebGL indisponible : ce jeu 3D nécessite un navigateur compatible.');
+  showFatal('WebGL indisponible : ce jeu 3D nécessite un navigateur compatible avec WebGL1.');
   throw err;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
