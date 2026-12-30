@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="/site.css" />
     <title>ShopFlow — Votre boutique, plus claire</title>
   </head>
-  <body>
+  <body class="shopflow-site">
     <a class="skip-link" href="#contenu">Aller au contenu</a>
     <header class="site-header">
       <div class="header-inner">
@@ -42,24 +42,31 @@
       <section class="hero" id="accueil">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="status-dot"></span> Pensé pour le commerce du quotidien</p>
-            <h1>La journée va vite.<br /><span>Gardez le fil.</span></h1>
-            <p class="hero-lede">Entre les clients, les arrivages et les dépenses, l’essentiel mérite d’être simple à retrouver. ShopFlow rassemble ventes, stock, reçus et crédits dans un seul outil.</p>
+            <p class="eyebrow"><span class="status-dot"></span> PENSÉ POUR LES COMMERÇANTS D’ICI</p>
+            <h1>Votre commerce avance.<br /><span>Vous gardez le cap.</span></h1>
+            <p class="hero-lede">Ventes, stock, reçus et crédits : retrouvez l’essentiel de votre boutique dans un espace clair, pensé pour votre quotidien.</p>
             <div class="hero-actions">
-              <a class="button button-primary" href="/app/">Découvrir ShopFlow <span aria-hidden="true">↗</span></a>
+              <a class="button button-primary" href="/app/">Ouvrir ShopFlow <span aria-hidden="true">↗</span></a>
               <a class="button button-secondary" href="#commencer">Voir comment commencer</a>
             </div>
             <div class="test-note"><span aria-hidden="true">✓</span><p><strong>Vous pouvez essayer sans pression.</strong><br />L’accès de test est ouvert, sans échéance ni paiement obligatoire. Les tarifs sont indicatifs.</p></div>
             <p class="hero-footnote">La vitrine vous guide. Votre boutique se crée dans l’application, et vos informations restent sous votre contrôle.</p>
           </div>
 
-          <figure class="hero-visual">
-            <div class="hero-photo-wrap">
-              <img class="hero-photo" src="/site-assets/shopflow-hero.jpg" alt="Une commerçante accueille une cliente dans sa boutique" fetchpriority="high" />
-              <div class="hero-photo-shade" aria-hidden="true"></div>
-              <div class="hero-photo-note"><span class="note-mark" aria-hidden="true">✳</span><span><small>POUR VOTRE QUOTIDIEN</small><strong>Moins de choses à garder en tête.</strong></span></div>
+          <figure class="hero-visual" aria-label="Présentation des outils ShopFlow">
+            <div class="sf-site-window">
+              <div class="sf-site-window-top"><span class="sf-site-window-logo"><img src="/site-assets/shopflow-icon.png" alt="" />ShopFlow</span><span>ESPACE BOUTIQUE</span><span class="sf-site-window-dots" aria-hidden="true">•••</span></div>
+              <div class="sf-site-window-body">
+                <div class="sf-site-window-nav" aria-hidden="true"><span class="is-current">▦</span><span>▤</span><span>▣</span><span>⋯</span></div>
+                <div class="sf-site-window-content">
+                  <div class="sf-site-window-heading"><div><small>VOTRE ESPACE</small><strong>Tout commence ici.</strong><p>Votre boutique, en un coup d’œil.</p></div><span class="sf-site-window-indicator">●</span></div>
+                  <div class="sf-site-window-stats"><div><span>Ventes</span><b>Vos encaissements</b></div><div><span>Stock</span><b>Vos articles</b></div><div><span>Crédits</span><b>Votre suivi</b></div></div>
+                  <div class="sf-site-window-list"><div><span class="sf-site-list-icon">↗</span><span><strong>Enregistrer une vente</strong><small>Une caisse simple et rapide</small></span><span>→</span></div><div><span class="sf-site-list-icon sf-site-list-stock">▤</span><span><strong>Suivre le stock</strong><small>Quantités et alertes au même endroit</small></span><span>→</span></div></div>
+                  <div class="sf-site-window-note"><span>✳</span> Les données de votre boutique restent les vôtres.</div>
+                </div>
+              </div>
             </div>
-            <figcaption class="hero-visual-caption"><span class="caption-dot" aria-hidden="true"></span> Ventes · Stock · Reçus · Crédits</figcaption>
+            <figcaption class="hero-visual-caption">Aperçu illustratif de ShopFlow · aucune donnée réelle</figcaption>
           </figure>
         </div>
         <div class="container category-strip" aria-label="Outils ShopFlow">

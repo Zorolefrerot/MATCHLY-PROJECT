@@ -238,7 +238,7 @@ export const ExpensesSettingsView: React.FC<ExpensesSettingsViewProps> = ({
     .toUpperCase();
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="sf-settings space-y-6 pb-10">
       {/* Top Sub-Navigation Pills */}
       <div className="flex flex-col gap-3 rounded-3xl border border-slate-200 bg-white p-4 @lg:flex-row @lg:items-center @lg:justify-between">
         <div className="flex gap-1.5 overflow-x-auto pb-1 @lg:pb-0">
@@ -260,6 +260,7 @@ export const ExpensesSettingsView: React.FC<ExpensesSettingsViewProps> = ({
             <button
               key={tab.id}
               type="button"
+              aria-pressed={section === tab.id}
               onClick={() =>
                 setSection(
                   tab.id as

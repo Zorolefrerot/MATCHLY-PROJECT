@@ -195,7 +195,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
   const homeCopy = homeCopyByLanguage[language as keyof typeof homeCopyByLanguage] ?? homeCopyByLanguage.fr;
 
   return (
-    <div className="sf-studio-site min-h-screen bg-[#F7F9FC] text-slate-900 selection:bg-[#0A4DFF] selection:text-white">
+    <div className="sf-studio-site sf-showcase-v2 min-h-screen bg-[#F7F9FC] text-slate-900 selection:bg-[#0A4DFF] selection:text-white">
       {/* Top 60fps Scroll Progress Laser Bar */}
       <ScrollProgressBar />
 
@@ -458,61 +458,31 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
              =============================================================== */}
           {subPage === 'home' && (
             <div className="pb-16">
-              <section className="relative overflow-hidden bg-white">
-                <div className="pointer-events-none absolute -top-24 right-[-8rem] h-96 w-96 rounded-full bg-blue-100/70 blur-3xl" />
-                <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-16 lg:py-24">
-                  <div className="max-w-xl">
-                    <p className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50/80 px-3.5 py-2 text-xs font-bold text-blue-800">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                      {homeCopy.eyebrow}
-                    </p>
-                    <h1 className="sf-display-heading mt-6 text-4xl leading-[1.08] font-extrabold tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-                      {homeCopy.titleA}<br /><span className="text-[#2456D8]">{homeCopy.titleB}</span>
-                    </h1>
-                    <p className="mt-5 max-w-lg text-base leading-7 text-slate-600 sm:text-lg">{homeCopy.lead}</p>
-                    <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                      <button type="button" onClick={() => onOpenAuthModal('install')} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2456D8] px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-blue-900/10 transition hover:bg-blue-700">
-                        <Download className="h-4 w-4" />{homeCopy.open}<ArrowRight className="h-4 w-4" />
-                      </button>
-                      <button type="button" onClick={() => navigateToSubPage('screenshots')} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
-                        <Images className="h-4 w-4 text-blue-700" />{homeCopy.guides}
-                      </button>
+              <section className="sf-showcase-hero">
+                <div className="sf-showcase-hero-inner">
+                  <div className="sf-showcase-copy">
+                    <p className="sf-showcase-kicker"><span aria-hidden="true" />{homeCopy.eyebrow}</p>
+                    <h1>{homeCopy.titleA}<br /><span>{homeCopy.titleB}</span></h1>
+                    <p className="sf-showcase-lead">{homeCopy.lead}</p>
+                    <div className="sf-showcase-actions">
+                      <button type="button" onClick={() => onOpenAuthModal('install')} className="sf-showcase-primary">{homeCopy.open}<ArrowRight className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => navigateToSubPage('screenshots')} className="sf-showcase-secondary">{homeCopy.guides}<ArrowRight className="h-4 w-4" /></button>
                     </div>
-                    <p className="mt-5 text-xs leading-5 text-slate-500">{homeCopy.location}</p>
-                    {billingTestMode && <p role="status" className="mt-3 inline-flex rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">{homeCopy.test}</p>}
+                    {billingTestMode && <p role="status" className="sf-showcase-test"><Check className="h-4 w-4" />{homeCopy.test}</p>}
+                    <p className="sf-showcase-location">{homeCopy.location}</p>
                   </div>
-
-                  <div className="mx-auto w-full max-w-[470px] rounded-[26px] border border-slate-200 bg-slate-50 p-3 shadow-[0_28px_70px_-38px_rgba(25,45,83,0.36)] sm:p-4" aria-label={homeCopy.preview}>
-                    <div className="overflow-hidden rounded-[18px] border border-slate-200 bg-white">
-                      <div className="flex min-h-14 items-center justify-between border-b border-slate-100 px-4 sm:px-5">
-                        <div className="flex items-center gap-2.5">
-                          <img src={SHOPFLOW_APP_LOGO} alt="" className="h-8 w-8 rounded-lg object-contain" />
-                          <span className="sf-display-heading text-sm font-extrabold text-slate-900">Shop<span className="text-[#2456D8]">Flow</span></span>
-                        </div>
-                        <span className="text-[9px] font-extrabold tracking-[0.12em] text-slate-400">{homeCopy.preview}</span>
+                  <div className="sf-showcase-preview" aria-label={homeCopy.preview}>
+                    <div className="sf-showcase-window-head"><span><img src={SHOPFLOW_APP_LOGO} alt="" />ShopFlow</span><small>{homeCopy.preview}</small></div>
+                    <div className="sf-showcase-window-body">
+                      <div className="sf-showcase-window-title"><div><small>SHOPFLOW</small><h2>{homeCopy.previewTitle}</h2><p>{homeCopy.previewBody}</p></div><span aria-hidden="true">✳</span></div>
+                      <div className="sf-showcase-window-rows">
+                        <div><span className="sf-showcase-row-icon">01</span><span><strong>{homeCopy.previewAdd}</strong><small>{homeCopy.previewAddBody}</small></span><ArrowRight className="h-4 w-4" /></div>
+                        <div><span className="sf-showcase-row-icon">02</span><span><strong>{homeCopy.previewSell}</strong><small>{homeCopy.previewSellBody}</small></span><ArrowRight className="h-4 w-4" /></div>
                       </div>
-                      <div className="p-5 sm:p-7">
-                        <p className="text-[10px] font-extrabold tracking-[0.14em] text-slate-400">SHOPFLOW</p>
-                        <h2 className="sf-display-heading mt-2 text-2xl font-extrabold tracking-tight text-slate-900">{homeCopy.previewTitle}</h2>
-                        <p className="mt-1 text-xs text-slate-500">{homeCopy.previewBody}</p>
-                        <div className="mt-5 space-y-2.5">
-                          <div className="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-3.5">
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-100 text-sm font-extrabold text-blue-700">1</span>
-                            <span className="min-w-0"><strong className="block text-xs text-slate-800">{homeCopy.previewAdd}</strong><small className="mt-1 block text-[11px] text-slate-500">{homeCopy.previewAddBody}</small></span>
-                            <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-blue-600" />
-                          </div>
-                          <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3.5">
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-sm font-extrabold text-slate-500">2</span>
-                            <span className="min-w-0"><strong className="block text-xs text-slate-800">{homeCopy.previewSell}</strong><small className="mt-1 block text-[11px] leading-4 text-slate-500">{homeCopy.previewSellBody}</small></span>
-                          </div>
-                        </div>
-                        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-[11px] leading-5 text-slate-500">
-                          <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />{homeCopy.previewNote}
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-4 border-t border-slate-100 px-2 py-3 text-center text-[10px] font-bold text-slate-500"><span className="text-blue-700">Accueil</span><span>Vendre</span><span>Stock</span><span>Plus</span></div>
+                      <p className="sf-showcase-window-note"><ShieldCheck className="h-4 w-4" />{homeCopy.previewNote}</p>
                     </div>
-                    <p className="mt-2.5 text-center text-[10px] text-slate-400">{homeCopy.previewCaption}</p>
+                    <div className="sf-showcase-window-nav" aria-hidden="true"><span>▦</span><span>↗</span><span>▤</span><span>⋯</span></div>
+                    <p className="sf-showcase-caption">{homeCopy.previewCaption}</p>
                   </div>
                 </div>
               </section>
