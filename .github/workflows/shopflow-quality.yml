@@ -1,0 +1,32 @@
+name: ShopFlow quality checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Tests, translations and hosted build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shopflow/package-lock.json
+
+      - name: Install app dependencies
+        run: npm ci --prefix shopflow
+
+      - name: Run API, finance and translation checks
+        run: npm run test:release
+
+      - name: Build the Render-hosted site and app
+        run: npm run build:hosted

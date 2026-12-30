@@ -102,6 +102,15 @@ test('catalog HTTP routes create, update and read a stable public URL without ex
 
   const api = `http://127.0.0.1:${appPort}`;
   await waitUntilReady(`${api}/api/health`, child);
+  const page = await fetch(`${api}/`);
+  assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(page.headers.get('x-frame-options'), 'SAMEORIGIN');
+  assert.equal(page.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  const spoofedOrigin = await fetch(`${api}/api/health`, {
+    headers: { Origin: 'https://attacker.invalid', 'X-Forwarded-Host': 'attacker.invalid', 'X-Forwarded-Proto': 'https' },
+  });
+  assert.equal(spoofedOrigin.status, 403);
+  assert.equal(spoofedOrigin.headers.get('access-control-allow-origin'), null);
   const health = await (await fetch(`${api}/api/health`)).json();
   assert.equal(health.catalogConfigured, true);
   assert.equal(health.catalogDatabaseReady, true);

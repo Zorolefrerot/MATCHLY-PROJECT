@@ -1,13 +1,14 @@
+import { createRateLimiter } from '../../../../lib/rate-limit.mjs';
 import { CatalogStoreError, uploadPublicCatalogImage } from '../../../../lib/catalog-store.mjs';
 
-const requestsPerMinute = new Map();
+const rateLimitIp = createRateLimiter(360);
 const nativeOrigins = new Set(['capacitor://localhost', 'http://localhost', 'https://localhost']);
 
 function allowOrigin(req, res) {
   const origin = req.headers.origin;
   if (!origin) return true;
   const protocol = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const host = req.headers.host;
   const sameOrigin = host && origin === `${protocol}://${host}`;
   if (!sameOrigin && origin !== process.env.PUBLIC_SITE_ORIGIN && !nativeOrigins.has(origin)) return false;
   res.setHeader('Access-Control-Allow-Origin', origin);
@@ -20,14 +21,7 @@ function allowOrigin(req, res) {
 function isRateLimited(req) {
   const forwardedFor = req.headers['x-forwarded-for'];
   const ip = typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : 'unknown';
-  const now = Date.now();
-  const bucket = requestsPerMinute.get(ip);
-  if (!bucket || now - bucket.startedAt >= 60_000) {
-    requestsPerMinute.set(ip, { startedAt: now, count: 1 });
-    return false;
-  }
-  bucket.count += 1;
-  return bucket.count > 360;
+  return rateLimitIp(ip);
 }
 
 function parseBody(body) {

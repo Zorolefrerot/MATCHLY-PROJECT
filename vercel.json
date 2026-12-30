@@ -20,7 +20,25 @@
       "permanent": true
     }
   ],
+  "rewrites": [
+    {
+      "source": "/downloads/ShopFlow-Android.apk",
+      "destination": "https://shopflow-drc.onrender.com/downloads/ShopFlow-Android.apk"
+    },
+    {
+      "source": "/downloads/ShopFlow-Windows.exe",
+      "destination": "https://shopflow-drc.onrender.com/downloads/ShopFlow-Windows.exe"
+    }
+  ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
+    },
     {
       "source": "/app/sw.js",
       "headers": [

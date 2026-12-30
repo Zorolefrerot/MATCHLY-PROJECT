@@ -1,0 +1,148 @@
+name: ShopFlow iOS App Store candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-app-store-candidate:
+    name: Build signed App Store IPA candidate
+    runs-on: macos-15
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      IOS_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      IOS_APP_STORE_PROFILE_BASE64: ${{ secrets.IOS_APP_STORE_PROFILE_BASE64 }}
+      IOS_BUNDLE_ID: cd.shopflow.app
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_URL: https://sgiyuxpzqyyquvvznomn.supabase.co
+      VITE_SUPABASE_AUTH_REDIRECT_URL: https://shopflow-drc.onrender.com/app/
+      VITE_SHOPFLOW_GOOGLE_OAUTH_ENABLED: 'true'
+      VITE_SHOPFLOW_GITHUB_OAUTH_ENABLED: 'true'
+      VITE_SHOPFLOW_FACEBOOK_OAUTH_ENABLED: 'false'
+    steps:
+      - name: Verify required signing inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in APPLE_TEAM_ID IOS_CERTIFICATE_P12_BASE64 IOS_CERTIFICATE_PASSWORD IOS_APP_STORE_PROFILE_BASE64 VITE_SUPABASE_PUBLISHABLE_KEY; do
+            if [[ -z "${!name}" ]]; then echo "Missing required GitHub secret/variable: $name"; missing=1; fi
+          done
+          if [[ "$VITE_SUPABASE_PUBLISHABLE_KEY" == *REPLACE_WITH* ]]; then
+            echo 'VITE_SUPABASE_PUBLISHABLE_KEY is still a placeholder.'
+            missing=1
+          fi
+          if [[ "$missing" -ne 0 ]]; then exit 1; fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shopflow/package-lock.json
+
+      - name: Install and build ShopFlow web assets
+        working-directory: shopflow
+        run: npm ci && npm run build
+
+      - name: Sync Capacitor iOS project
+        working-directory: shopflow
+        run: npx cap sync ios
+
+      - name: Import Apple certificate and App Store provisioning profile
+        id: signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/shopflow-appstore.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          printf '%s' "$IOS_CERTIFICATE_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/apple-distribution.p12"
+          security import "$RUNNER_TEMP/apple-distribution.p12" -k "$KEYCHAIN_PATH" -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" "$HOME/Library/Keychains/login.keychain-db"
+
+          printf '%s' "$IOS_APP_STORE_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/shopflow-appstore.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/shopflow-appstore.mobileprovision" > "$RUNNER_TEMP/shopflow-appstore-profile.plist"
+          PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/shopflow-appstore-profile.plist")"
+          PROFILE_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$RUNNER_TEMP/shopflow-appstore-profile.plist")"
+          if [[ "$PROFILE_APP_ID" != *".$IOS_BUNDLE_ID" ]]; then
+            echo "The profile does not match bundle ID $IOS_BUNDLE_ID"
+            exit 1
+          fi
+          if /usr/libexec/PlistBuddy -c 'Print ProvisionedDevices' "$RUNNER_TEMP/shopflow-appstore-profile.plist" >/dev/null 2>&1; then
+            echo 'The supplied provisioning profile is device-limited; an App Store distribution profile is required.'
+            exit 1
+          fi
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/shopflow-appstore.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "profile_uuid=$PROFILE_UUID" >> "$GITHUB_OUTPUT"
+
+      - name: Archive signed iOS application
+        run: |
+          xcodebuild \
+            -project shopflow/ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ShopFlow-AppStore.xcarchive" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_IDENTITY='Apple Distribution' \
+            PROVISIONING_PROFILE="${{ steps.signing.outputs.profile_uuid }}" \
+            PROVISIONING_PROFILE_SPECIFIER="${{ steps.signing.outputs.profile_uuid }}" \
+            archive
+
+      - name: Export and verify App Store IPA candidate
+        env:
+          PROFILE_UUID: ${{ steps.signing.outputs.profile_uuid }}
+        run: |
+          python3 - <<'PY'
+          import os, plistlib
+          config = {
+              "method": "app-store-connect",
+              "teamID": os.environ["APPLE_TEAM_ID"],
+              "signingStyle": "manual",
+              "provisioningProfiles": {os.environ["IOS_BUNDLE_ID"]: os.environ["PROFILE_UUID"]},
+              "stripSwiftSymbols": True,
+              "uploadSymbols": True,
+              "manageAppVersionAndBuildNumber": False,
+          }
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "ExportOptions.plist"), "wb") as file:
+              plistlib.dump(config, file)
+          PY
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/ShopFlow-AppStore.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/ShopFlow-AppStore-IPA"
+          IPA="$(find "$RUNNER_TEMP/ShopFlow-AppStore-IPA" -maxdepth 1 -name '*.ipa' -print -quit)"
+          test -n "$IPA"
+          mkdir -p "$RUNNER_TEMP/ShopFlow-AppStore-Verify"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/ShopFlow-AppStore-Verify"
+          APP="$RUNNER_TEMP/ShopFlow-AppStore-Verify/Payload/App.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = "$IOS_BUNDLE_ID"
+          codesign --verify --deep --strict "$APP"
+          shasum -a 256 "$IPA" > "$RUNNER_TEMP/ShopFlow-AppStore-IPA/SHA256SUMS"
+
+      - name: Upload signed App Store candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShopFlow-iOS-App-Store-Candidate
+          path: ${{ runner.temp }}/ShopFlow-AppStore-IPA/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove signing material
+        if: always()
+        shell: bash
+        run: |
+          security delete-keychain "$RUNNER_TEMP/shopflow-appstore.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/apple-distribution.p12" "$RUNNER_TEMP/shopflow-appstore.mobileprovision" "$RUNNER_TEMP/shopflow-appstore-profile.plist"
