@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">MADIMBA FAMILY</title>
+  <rect width="512" height="512" rx="112" fill="#0b1726"/>
+  <rect x="74" y="74" width="364" height="364" rx="88" fill="#13304e" stroke="#79bfff" stroke-width="8"/>
+  <g fill="#79bfff">
+    <rect x="151" y="242" width="50" height="112" rx="28" transform="rotate(-18 151 242)" opacity=".65"/>
+    <rect x="224" y="157" width="60" height="197" rx="30"/>
+    <rect x="305" y="205" width="56" height="149" rx="28" transform="rotate(18 305 205)" opacity=".82"/>
+  </g>
+  <path d="M151 370c70 42 140 42 210 0" fill="none" stroke="#a4d2ff" stroke-width="12" stroke-linecap="round"/>
+</svg>
