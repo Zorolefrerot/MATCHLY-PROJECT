@@ -30,8 +30,17 @@ Avec le même compte connecté, les données de boutique synchronisées dans Sup
 
 ## APK Android
 
-Le workflow **ShopFlow test installers** compile l’APK Android avec la clé de test stable, vérifie son package et sa signature, et produit l’installateur Windows x64. Les binaires sont publiés dans une préversion GitHub; au déploiement, Render les copie dans son répertoire de service et les transmet directement aux navigateurs, sans rediriger les utilisateurs vers GitHub. Le package Android de test est `cd.shopflow.app.test`, afin de coexister avec une installation de production.
+Le workflow **ShopFlow test installers** compile l’APK Android avec une clé de test stable, vérifie son package et sa signature, et produit l’installateur Windows x64. Les binaires sont publiés dans une préversion GitHub; au déploiement, Render les copie dans son répertoire de service. Le package Android de test est `cd.shopflow.app.test`, afin de coexister avec une installation de production. La clé de débogage ne doit pas signer une version de production.
 
 ## Application Windows
 
-L’application Windows est un installateur Electron x64 qui ouvre ShopFlow depuis le domaine officiel et conserve une session locale persistante. La première ouverture demande une connexion Internet; après chargement, la PWA peut utiliser ses capacités hors connexion. L’installateur n’est pas signé par certificat Windows et SmartScreen peut afficher un avertissement. Le fichier `.exe` n’est pas une application Microsoft Store.
+L’application Windows est un installateur Electron x64 qui ouvre ShopFlow depuis le domaine officiel et conserve une session locale persistante. La première ouverture demande une connexion Internet; après chargement, la PWA peut utiliser ses capacités hors connexion. L’installateur de test n’est pas signé par certificat Windows et SmartScreen peut afficher un avertissement. Le fichier `.exe` n’est pas une application Microsoft Store.
+
+## Terrain 3D — sable & herbe
+
+Jeu web 3D minimaliste servi par un **web service Node** (`rootDir: terrain`, `runtime: node`). Le lien du service ouvre directement le terrain, sans page d'accueil intermédiaire.
+
+- Code, documentation et instructions Render : [`terrain/README.md`](terrain/README.md)
+- Health check : `/api/health`
+- Commandes : `npm run build`, `npm start`
+- Service **`terrain-3d`** dans `render.yaml`.

@@ -23,6 +23,7 @@ await Promise.all([
   cp(resolve(root, 'index.html'), resolve(output, 'index.html')),
   cp(resolve(root, 'site.css'), resolve(output, 'site.css')),
   cp(resolve(root, 'motion'), resolve(output, 'motion'), { recursive: true }),
+  cp(resolve(root, 'invitation'), resolve(output, 'invitation'), { recursive: true }),
   cp(resolve(root, 'tutoriels'), resolve(output, 'tutoriels'), { recursive: true }),
   cp(resolve(root, 'confidentialite'), resolve(output, 'confidentialite'), { recursive: true }),
   cp(resolve(root, 'conditions'), resolve(output, 'conditions'), { recursive: true }),
@@ -65,4 +66,4 @@ if (process.env.SHOPFLOW_SKIP_DOWNLOADS === '1') {
   }
 }
 
-console.log('Site output ready: /, /motion/, /tutoriels/, /app/, /downloads/ShopFlow-Android.apk, /downloads/ShopFlow-Windows.exe.');
+console.log('Site output ready: /, /invitation/, /motion/, /tutoriels/, /app/ and ShopFlow downloads.');

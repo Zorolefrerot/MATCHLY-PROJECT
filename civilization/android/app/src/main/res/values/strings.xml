@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AI Civilization 3D</string>
+    <string name="title_activity_main">AI Civilization 3D</string>
+    <string name="package_name">cd.matchly.civilization3d</string>
+    <string name="custom_url_scheme">cd.matchly.civilization3d</string>
+</resources>

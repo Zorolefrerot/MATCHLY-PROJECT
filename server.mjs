@@ -32,6 +32,7 @@ const mimeTypes = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
+  '.mp3': 'audio/mpeg',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
@@ -356,6 +357,12 @@ async function serveStatic(request, response, pathname) {
   }
 
   if (await serveDownloadAsset(request, response, decodedPath)) return;
+
+  if (decodedPath === '/invitation' || decodedPath === '/lettre') {
+    response.writeHead(308, { Location: '/invitation/' });
+    response.end();
+    return;
+  }
 
   if (decodedPath === '/app') {
     response.writeHead(308, { Location: '/app/' });

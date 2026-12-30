@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>AI Civilization 3D — monde ouvert autonome</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='8' y='0' fill='%233b82f6'/%3E%3Crect width='8' height='16' x='8' fill='%23059669'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="loading" class="loading show">Génération du monde et éveil des civilisations…</div>
+
+    <div id="ui-root"></div>
+
+    <!-- Panneau Mode Dieu -->
+    <div id="god-panel" class="overlay"></div>
+    <!-- Panneau Inventaire -->
+    <div id="inventory-panel" class="overlay"></div>
+
+    <div id="help" class="help show">
+      <div class="help-row"><b>Clic</b> sur un personnage — le suivre</div>
+      <div class="help-row"><b>Glisser</b> — déplacer la caméra · <b>roue</b> — zoom</div>
+      <div class="help-row"><b>F</b> — changer de vue · <b>G</b> — Mode Dieu · <b>I</b> — Inventaire · <b>H</b> — aide</div>
+      <div class="help-row">4 civilisations IA · 100 personnages autonomes · monde persistant</div>
+    </div>
+
+    <div id="error" class="error" hidden></div>
+
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

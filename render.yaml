@@ -2,12 +2,12 @@ services:
   - type: web
     name: shopflow-site
     runtime: node
-    branch: arena/cd1aec74-matchly-project
+    branch: main
     plan: free
     buildCommand: npm --prefix shopflow ci && SHOPFLOW_REQUIRE_DOWNLOADS=1 npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: GEMINI_API_KEY
         sync: false
@@ -29,3 +29,72 @@ services:
         value: "true"
       - key: VITE_SHOPFLOW_FACEBOOK_OAUTH_ENABLED
         value: "false"
+  # Matchly FC 27 — added alongside ShopFlow (separate service, rootDir matchly-fc)
+  - type: web
+    name: matchly-fc-27
+    runtime: node
+    rootDir: matchly-fc
+    branch: main
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+  # MATCHLY — jeu + plateforme d'applications (web service Node, rootDir game)
+  - type: web
+    name: matchly-game
+    runtime: node
+    rootDir: game
+    branch: arena/433ae8c6-matchly-project
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    # Déploiement manuel : chaque mise en ligne est déclenchée depuis
+    # le tableau de bord Render (bouton « Manual Deploy »).
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+  # Terrain 3D — sable & herbe (web service Node, rootDir terrain)
+  # Dès qu'on ouvre le lien, on débouche directement sur le terrain.
+  - type: web
+    name: terrain-3d
+    runtime: node
+    rootDir: terrain
+    branch: arena/a68b9085-matchly-project
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+  # AI Civilization 3D — simulation de civilisations autonomes
+  # (web service Node, rootDir civilization). IA hybride : API
+  # gratuite optionnelle (GEMINI_API_KEY), fallback local automatique.
+  - type: web
+    name: civilization-3d
+    runtime: node
+    rootDir: civilization
+    branch: arena/a68b9085-matchly-project
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: GEMINI_API_KEY
+        sync: false

@@ -1,0 +1,97 @@
+name: AI Civilization 3D — Android APK
+
+on:
+  push:
+    branches:
+      - arena/a68b9085-matchly-project
+    paths:
+      - 'civilization/**'
+      - '.github/workflows/civilization-android-apk.yml'
+  workflow_dispatch:
+    inputs:
+      publish_test_release:
+        description: Publier ou actualiser l'APK de test Android dans le GitHub Release public
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-debug-apk:
+    name: Compiler l'APK Android installable
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: civilization/package-lock.json
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+
+      - name: Install web dependencies
+        working-directory: civilization
+        run: npm ci
+
+      - name: Build web app
+        working-directory: civilization
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        working-directory: civilization
+        run: npx cap sync android
+
+      - name: Assemble APK
+        working-directory: civilization/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK package and signature
+        run: |
+          apk=civilization/android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/civ-badging.txt"
+          grep -q "package: name='cd.matchly.civilization3d'" "$RUNNER_TEMP/civ-badging.txt"
+          grep -q "application-label:'AI Civilization 3D'" "$RUNNER_TEMP/civ-badging.txt"
+
+      - name: Publish APK as downloadable workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Civilization3D-Android-debug-APK
+          path: civilization/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish stable Android test download
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_test_release) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-civ-apk]')) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="$RUNNER_TEMP/Civilization3D-Android.apk"
+          cp civilization/android/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          tag="civilization-3d-android-test-v1.0"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "$apk" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "AI Civilization 3D — Android test 1.0" \
+              --notes "Version Android de test d'AI Civilization 3D (package cd.matchly.civilization3d). Elle charge le jeu web compilé en local dans le WebView : aucune connexion serveur requise pour jouer. Android peut demander l’autorisation d’installer des applications provenant de cette source." \
+              --prerelease \
+              --target "$GITHUB_SHA"
+          fi
