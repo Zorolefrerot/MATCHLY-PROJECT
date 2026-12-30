@@ -12,6 +12,10 @@ import {
   HelpCircle,
   Home,
   Images,
+  LayoutDashboard,
+  Package,
+  ShoppingBag,
+  MoreHorizontal,
   Lock,
   ReceiptText,
   ShieldCheck,
@@ -481,7 +485,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
                       </div>
                       <p className="sf-showcase-window-note"><ShieldCheck className="h-4 w-4" />{homeCopy.previewNote}</p>
                     </div>
-                    <div className="sf-showcase-window-nav" aria-hidden="true"><span>▦</span><span>↗</span><span>▤</span><span>⋯</span></div>
+                    <div className="sf-showcase-window-nav" aria-hidden="true"><LayoutDashboard /><ShoppingBag /><Package /><MoreHorizontal /></div>
                     <p className="sf-showcase-caption">{homeCopy.previewCaption}</p>
                   </div>
                 </div>

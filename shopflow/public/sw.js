@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shopflow-pwa-v18';
+const CACHE_NAME = 'shopflow-pwa-v19';
 const scopeUrl = self.registration.scope;
 const shellUrls = [
   scopeUrl,
