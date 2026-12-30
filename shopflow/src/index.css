@@ -549,3 +549,68 @@ body {
     overflow-wrap: anywhere;
   }
 }
+
+/* ShopFlow workspace: quiet surfaces, clear hierarchy and touch-friendly controls. */
+#shopflow-theme-root {
+  --sf-surface-border: #e3e9ed;
+  --sf-surface-muted: #f4f7f7;
+  --sf-ink-muted: #526570;
+}
+.sf-sidebar { padding: 1.5rem 1rem; }
+.sf-sidebar-section { padding-top: 1.25rem; border-top: 1px solid var(--sf-surface-border); }
+.sf-sidebar-label, .sf-eyebrow {
+  color: var(--sf-ink-muted);
+  font-size: .6875rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.sf-sidebar-label { padding: 0 .875rem .65rem; }
+.sf-sidebar-link {
+  display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 44px;
+  padding: .625rem .875rem; border-radius: .625rem; color: #526570;
+  text-align: left; font-size: .875rem; font-weight: 700;
+}
+.sf-sidebar-link:hover { background: #f1f5f5; color: #162b37; }
+.sf-sidebar-link.is-active { color: var(--sf-primary); background: color-mix(in srgb, var(--sf-primary) 8%, white); }
+.sf-page-heading { padding: .4rem 0 .25rem; }
+.sf-dashboard > .sf-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.sf-page-title { margin-top: .3rem; color: #152b39; font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.2; overflow-wrap: anywhere; }
+.sf-page-description { margin-top: .45rem; max-width: 42rem; color: var(--sf-ink-muted); font-size: .875rem; line-height: 1.6; }
+.sf-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: center; padding: 1.15rem 1.25rem; background: #fff; border: 1px solid var(--sf-surface-border); border-radius: .875rem; }
+.sf-overview > div { min-width: 0; }
+.sf-overview span { display: block; color: var(--sf-ink-muted); font-size: .75rem; font-weight: 600; }
+.sf-overview strong { display: block; margin-top: .4rem; color: #152b39; font-size: 1.125rem; line-height: 1.25; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sf-primary-action { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .65rem 1rem; border-radius: .625rem; background: var(--sf-primary); color: white; font-size: .8125rem; font-weight: 800; }
+.sf-primary-action:hover { filter: brightness(.92); }
+.sf-results-count { margin-top: -.75rem; color: var(--sf-ink-muted); font-size: .75rem; font-weight: 600; }
+.sf-filter-select { width: 100%; min-height: 42px; border: 1px solid #dbe3e7; border-radius: .625rem; padding: .55rem 2rem .55rem .75rem; background: white; color: #334e5b; font-size: .8125rem; font-weight: 700; }
+.sf-empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; padding: 2rem; border: 1px dashed #cbd8dc; border-radius: .875rem; background: #fff; color: #526570; }
+.sf-empty-state h2 { color: #152b39; font-weight: 800; }
+.sf-empty-state p { max-width: 32rem; font-size: .8125rem; line-height: 1.6; }
+.sf-empty-state button { margin-top: .5rem; min-height: 44px; padding: .6rem .9rem; border-radius: .625rem; background: var(--sf-primary); color: #fff; font-size: .75rem; font-weight: 800; }
+.sf-app-main :is(button, a, input, select, textarea, summary):focus-visible,
+.sf-sidebar :is(button, select):focus-visible, .sf-bottom-nav button:focus-visible {
+  outline: 3px solid #3b82f6; outline-offset: 3px;
+}
+.sf-app-main table { border-collapse: collapse; }
+.sf-app-main table :is(th, td) { vertical-align: middle; }
+.sf-bottom-nav button { min-height: 48px; }
+#shopflow-theme-root[data-mode="dark"] :is(.sf-page-title, .sf-overview strong, .sf-empty-state h2) { color: #f1f5f9; }
+#shopflow-theme-root[data-mode="dark"] :is(.sf-overview, .sf-empty-state, .sf-filter-select) { background: #111827; border-color: #334155; color: #e2e8f0; }
+#shopflow-theme-root[data-mode="dark"] :is(.sf-eyebrow, .sf-page-description, .sf-overview span, .sf-results-count, .sf-sidebar-label, .sf-sidebar-link) { color: #b7c5d4; }
+#shopflow-theme-root[data-mode="dark"] .sf-sidebar-link.is-active { color: #dbeafe; background: #243b5a; }
+#shopflow-theme-root[data-mode="dark"] .sf-sidebar-section { border-color: #334155; }
+@media (min-width: 768px) { .sf-overview { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; } }
+@media (max-width: 639px) {
+  .sf-overview { gap: .75rem; padding: 1rem; }
+  .sf-overview strong { font-size: .9375rem; }
+  .sf-overview .sf-primary-action { grid-column: 1 / -1; }
+  .sf-sales-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
+  .sf-sales-grid > div > div:first-child > div:first-child { height: 7rem; }
+  .sf-sales-grid > div > div:last-child { grid-template-columns: 1fr; }
+  .sf-empty-state { padding: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shopflow-theme-root *, #shopflow-theme-root *::before, #shopflow-theme-root *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

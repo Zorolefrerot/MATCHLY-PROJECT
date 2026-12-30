@@ -8,6 +8,7 @@ import {
   RotateCcw,
   ScanBarcode,
   Search,
+  ShoppingBag,
   ShoppingCart,
   Zap,
 } from 'lucide-react';
@@ -271,11 +272,12 @@ export const PosSalesView: React.FC<PosSalesViewProps> = ({
   const totalSalesTodayProfit = todaySales.reduce((sum, sale) => sum + sale.netProfitFC, 0);
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="sf-sales space-y-5 pb-8">
       {/* Top Sub-Switch: Catalogue vs Journal des ventes */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 @md:flex-row @md:items-center @md:justify-between">
         <div className="flex rounded-xl bg-slate-100 p-1">
           <button
+            type="button" aria-pressed={subTab === 'catalog'}
             onClick={() => setSubTab('catalog')}
             className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
               subTab === 'catalog'
@@ -287,6 +289,7 @@ export const PosSalesView: React.FC<PosSalesViewProps> = ({
             <span>Caisse & Vente Rapide</span>
           </button>
           <button
+            type="button" aria-pressed={subTab === 'history'}
             onClick={() => setSubTab('history')}
             className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
               subTab === 'history'
@@ -325,7 +328,8 @@ export const PosSalesView: React.FC<PosSalesViewProps> = ({
                 <div className="relative flex-1">
                   <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    type="text"
+                    type="search"
+                    aria-label="Rechercher une marchandise à vendre"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Rechercher une marchandise..."
@@ -346,6 +350,7 @@ export const PosSalesView: React.FC<PosSalesViewProps> = ({
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat}
+                    type="button" aria-pressed={selectedCategory === cat}
                     onClick={() => setSelectedCategory(cat)}
                     className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                       selectedCategory === cat
@@ -360,7 +365,15 @@ export const PosSalesView: React.FC<PosSalesViewProps> = ({
             </div>
 
             {/* Merchandise Cards */}
-            <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 @xl:grid-cols-3">
+            {filteredProducts.length === 0 && (
+              <div className="sf-empty-state" role="status">
+                <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+                <h2>{products.length ? 'Aucun article trouvé' : 'Aucun article à vendre'}</h2>
+                <p>{products.length ? 'Essayez une autre recherche ou catégorie.' : 'Ajoutez des marchandises dans le stock avant de commencer une vente.'}</p>
+                {products.length > 0 && <button type="button" onClick={() => { setSearchQuery(''); setSelectedCategory('Tous'); }}>Effacer les filtres</button>}
+              </div>
+            )}
+            <div className="sf-sales-grid grid grid-cols-1 gap-4 @sm:grid-cols-2 @xl:grid-cols-3">
               {filteredProducts.map((product) => {
                 const profitPerUnit =
                   product.sellingPriceFC - product.purchasePriceFC;

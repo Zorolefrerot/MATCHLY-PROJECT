@@ -1823,7 +1823,7 @@ export function App() {
       {/* Main Shell */}
       <div className="flex min-h-screen w-full">
         {/* Sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white p-5 lg:flex">
+        <aside className="sf-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white p-5 lg:flex">
             <div className="space-y-5">
               <div className="flex items-center gap-3 px-1">
                 <img
@@ -1856,13 +1856,15 @@ export function App() {
                 </button>
               )}
 
-              <nav className="space-y-1">
+              <nav aria-label="Navigation principale" className="space-y-1">
                 {sidebarItems.map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
                   return (
                     <button
                       key={item.id}
+                      type="button"
+                      aria-current={active ? 'page' : undefined}
                       onClick={() => handleRequestTab(item.id)}
                       className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-bold transition ${
                         active ? 'bg-[#0A4DFF] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -1874,6 +1876,22 @@ export function App() {
                   );
                 })}
               </nav>
+              <div className="sf-sidebar-section">
+                <p className="sf-sidebar-label">Gestion</p>
+                <nav aria-label="Gestion de la boutique" className="space-y-1">
+                  {moreItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button key={item.id} type="button" aria-current={active ? 'page' : undefined}
+                        onClick={() => handleRequestTab(item.id)}
+                        className={`sf-sidebar-link ${active ? 'is-active' : ''}`}>
+                        <Icon className="h-5 w-5" /><span className="truncate">{item.title}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
             </div>
 
         </aside>
@@ -2179,13 +2197,15 @@ export function App() {
           </main>
 
           {/* Bottom Navigation Bar */}
-          <nav className="fixed right-0 bottom-0 left-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white px-1 pt-2 shadow-lg sf-safe-bottom lg:hidden">
+          <nav aria-label="Navigation mobile" className="sf-bottom-nav fixed right-0 bottom-0 left-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white px-1 pt-2 shadow-lg sf-safe-bottom lg:hidden">
             {mobileBottomItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => handleRequestTab(item.id)}
                   className={`relative flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-bold transition ${
                     active ? 'text-[#0A4DFF]' : 'text-slate-400'

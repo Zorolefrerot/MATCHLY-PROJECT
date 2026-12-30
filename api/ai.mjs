@@ -1,13 +1,14 @@
+import { createRateLimiter } from '../lib/rate-limit.mjs';
 import { callGeminiProxy } from '../lib/gemini-proxy.mjs';
 
-const requestsPerMinute = new Map();
+const rateLimitIp = createRateLimiter(30);
 const nativeOrigins = new Set(['capacitor://localhost', 'http://localhost', 'https://localhost']);
 
 function allowedOrigin(req, res) {
   const origin = req.headers.origin;
   if (!origin) return true;
   const protocol = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const host = req.headers.host;
   const sameOrigin = host && origin === `${protocol}://${host}`;
   const configuredOrigin = process.env.PUBLIC_SITE_ORIGIN && origin === process.env.PUBLIC_SITE_ORIGIN;
   if (!sameOrigin && !configuredOrigin && !nativeOrigins.has(origin)) return false;
@@ -21,14 +22,7 @@ function allowedOrigin(req, res) {
 function isRateLimited(req) {
   const forwardedFor = req.headers['x-forwarded-for'];
   const ip = typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : 'unknown';
-  const now = Date.now();
-  const current = requestsPerMinute.get(ip);
-  if (!current || now - current.startedAt >= 60_000) {
-    requestsPerMinute.set(ip, { startedAt: now, count: 1 });
-    return false;
-  }
-  current.count += 1;
-  return current.count > 30;
+  return rateLimitIp(ip);
 }
 
 export default async function handler(req, res) {

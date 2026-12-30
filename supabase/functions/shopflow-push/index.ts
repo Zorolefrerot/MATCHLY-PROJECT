@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { isTrustedPushEndpoint } from './trusted-endpoint.mjs';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -60,6 +61,9 @@ async function sendToSubscriptions(
   let removed = 0;
   const message = JSON.stringify({ title, body, data: { ...data, url: '/app/' } });
   await Promise.all((subscriptions || []).map(async (row) => {
+    // Stored rows are writable by authenticated users. Validate at the point
+    // of use even for subscriptions that predate this check.
+    if (!isTrustedPushEndpoint(row.subscription)) return;
     try {
       await webpush.sendNotification(row.subscription, message, { TTL: 3600 });
       sent += 1;

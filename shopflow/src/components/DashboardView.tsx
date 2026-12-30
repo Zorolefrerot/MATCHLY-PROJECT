@@ -137,21 +137,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-8">
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          {settings.shopLogo && <img src={settings.shopLogo} alt="" className="h-12 w-12 rounded-2xl object-cover" />}
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-slate-500">{t.tagline}</p>
-            <h1 className="mt-1 truncate text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-              {t.helloShop}, {settings.shopName}
-            </h1>
-          </div>
+    <div className="sf-dashboard space-y-6 pb-8">
+      <header className="sf-page-heading">
+        <div className="min-w-0">
+          <p className="sf-eyebrow">{t.tagline}</p>
+          <h1 className="sf-page-title">{t.helloShop}, {settings.shopName}</h1>
+          <p className="sf-page-description">{t.dashboardSubtitle}</p>
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600">{t.dashboardSubtitle}</p>
+        {settings.shopLogo && <img src={settings.shopLogo} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />}
+      </header>
+      <section className="sf-overview" aria-label={guideCopy.today}>
+        <div><span>{guideCopy.revenue}</span><strong>{fmt(totalCA)}</strong></div>
+        <div><span>{guideCopy.net}</span><strong>{fmtSigned(realNetRevenue)}</strong></div>
+        <div><span>{i18nText('nav.inventory')}</span><strong>{products.length}</strong></div>
+        <button type="button" onClick={() => onNavigate('pos')} className="sf-primary-action"><ShoppingBag className="h-4 w-4" />{guideCopy.sellButton}</button>
       </section>
 
-      <section aria-label={i18nText('capital.cashOnHandTitle')} className="min-w-0 overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-blue-50 p-4 shadow-xs sm:p-5">
+      <section aria-label={i18nText('capital.cashOnHandTitle')} className="sf-cash-summary min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex min-w-0 flex-col gap-3 @sm:flex-row @sm:items-center @sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white"><Wallet className="h-5 w-5" /></span>
@@ -171,7 +173,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </p>
       </section>
 
-      <section className="rounded-3xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/70 p-5 sm:p-6">
+      <section className="sf-start-guide rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="mb-4">
           <p className="text-xs font-extrabold uppercase tracking-wide text-[#0A4DFF]">{guideCopy.startTitle}</p>
           <p className="mt-1 text-sm text-slate-600">{guideCopy.startSubtitle}</p>
@@ -341,7 +343,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* 4. Revenu Net Réel */}
-        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-[#081844] via-[#0A4DFF] to-emerald-600 p-5 text-white shadow-sm">
+        <div className="rounded-2xl border border-slate-800 bg-[#081844] p-5 text-white">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold tracking-wide text-sky-100 uppercase">
               {t.kpiNetProfit}

@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { callGeminiProxy } from './lib/gemini-proxy.mjs';
+import { createRateLimiter } from './lib/rate-limit.mjs';
 import { createPublicCatalog, readPublicCatalog, updatePublicCatalog, uploadPublicCatalogImage, checkPublicCatalogStorage, CatalogStoreError } from './lib/catalog-store.mjs';
 
 const ROOT_DIR = fileURLToPath(new URL('.', import.meta.url));
@@ -12,9 +13,9 @@ const PORT = Number(process.env.PORT) || 3000;
 const MAX_BODY_BYTES = 3_000_000;
 const AI_REQUESTS_PER_MINUTE = 30;
 const CATALOG_REQUESTS_PER_MINUTE = 120;
-const rateBuckets = new Map();
-const catalogRateBuckets = new Map();
-const catalogImageRateBuckets = new Map();
+const isRateLimited = createRateLimiter(AI_REQUESTS_PER_MINUTE);
+const isCatalogRateLimited = createRateLimiter(CATALOG_REQUESTS_PER_MINUTE);
+const isCatalogImageRateLimited = createRateLimiter(360);
 const downloadAssets = new Map([
   ['/downloads/ShopFlow-Android.apk', { filename: 'ShopFlow-Android.apk', contentType: 'application/vnd.android.package-archive' }],
   ['/downloads/ShopFlow-Windows.exe', { filename: 'ShopFlow-Windows.exe', contentType: 'application/vnd.microsoft.portable-executable' }],
@@ -54,7 +55,7 @@ function setApiCors(request, response) {
   const forwardedProto = String(request.headers['x-forwarded-proto'] || 'https')
     .split(',')[0]
     .trim();
-  const host = request.headers['x-forwarded-host'] || request.headers.host;
+  const host = request.headers.host;
   const sameOrigin = host && origin === `${forwardedProto}://${host}`;
   const configuredOrigin = process.env.PUBLIC_SITE_ORIGIN && origin === process.env.PUBLIC_SITE_ORIGIN;
 
@@ -83,24 +84,6 @@ function getClientIp(request) {
   return request.socket.remoteAddress || 'unknown';
 }
 
-function isRateLimited(ip) {
-  const now = Date.now();
-  const bucket = rateBuckets.get(ip);
-  if (!bucket || now - bucket.startedAt >= 60_000) {
-    rateBuckets.set(ip, { startedAt: now, count: 1 });
-  } else {
-    bucket.count += 1;
-    if (bucket.count > AI_REQUESTS_PER_MINUTE) return true;
-  }
-
-  if (rateBuckets.size > 2_000) {
-    for (const [key, value] of rateBuckets) {
-      if (now - value.startedAt >= 60_000) rateBuckets.delete(key);
-    }
-  }
-  return false;
-}
-
 async function readJsonBody(request) {
   const chunks = [];
   let size = 0;
@@ -114,34 +97,6 @@ async function readJsonBody(request) {
   } catch {
     throw Object.assign(new Error('invalid_json'), { status: 400 });
   }
-}
-
-function isCatalogRateLimited(ip) {
-  const now = Date.now();
-  const bucket = catalogRateBuckets.get(ip);
-  if (!bucket || now - bucket.startedAt >= 60_000) {
-    catalogRateBuckets.set(ip, { startedAt: now, count: 1 });
-    return false;
-  }
-  bucket.count += 1;
-  if (bucket.count > CATALOG_REQUESTS_PER_MINUTE) return true;
-  if (catalogRateBuckets.size > 2_000) {
-    for (const [key, value] of catalogRateBuckets) {
-      if (now - value.startedAt >= 60_000) catalogRateBuckets.delete(key);
-    }
-  }
-  return false;
-}
-
-function isCatalogImageRateLimited(ip) {
-  const now = Date.now();
-  const bucket = catalogImageRateBuckets.get(ip);
-  if (!bucket || now - bucket.startedAt >= 60_000) {
-    catalogImageRateBuckets.set(ip, { startedAt: now, count: 1 });
-    return false;
-  }
-  bucket.count += 1;
-  return bucket.count > 360;
 }
 
 function sendCatalogError(response, error) {
@@ -447,8 +402,15 @@ async function serveStatic(request, response, pathname) {
 }
 
 const server = createServer(async (request, response) => {
-  const requestUrl = new URL(request.url || '/', 'http://localhost');
-  const pathname = requestUrl.pathname;
+  setSecurityHeaders(response);
+  let pathname;
+  try {
+    pathname = new URL(request.url || '/', 'http://localhost').pathname;
+  } catch {
+    response.writeHead(400);
+    response.end('Bad Request');
+    return;
+  }
   if (pathname.startsWith('/api/')) {
     await handleApi(request, response, pathname);
     return;

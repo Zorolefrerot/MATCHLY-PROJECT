@@ -966,5 +966,17 @@
   "GUIDES VISUELS SHOPFLOW": "GUIDES VISUELS SHOPFLOW",
   "Les parcours de l’application, écran par écran.": "Les parcours de l’application, écran par écran.",
   "Ces maquettes statiques reprennent les intitulés et les parcours présents dans ShopFlow. Les données sont fictives : aucune vente, modification de stock, avance, sauvegarde, paiement ou demande WhatsApp n’est exécuté.": "Ces maquettes statiques reprennent les intitulés et les parcours présents dans ShopFlow. Les données sont fictives : aucune vente, modification de stock, avance, sauvegarde, paiement ou demande WhatsApp n’est exécuté.",
-  "Maquette illustrative fondée sur l’interface ShopFlow. Les actions affichées ne sont pas interactives et les exemples ne modifient aucune donnée.": "Maquette illustrative fondée sur l’interface ShopFlow. Les actions affichées ne sont pas interactives et les exemples ne modifient aucune donnée."
+  "Maquette illustrative fondée sur l’interface ShopFlow. Les actions affichées ne sont pas interactives et les exemples ne modifient aucune donnée.": "Maquette illustrative fondée sur l’interface ShopFlow. Les actions affichées ne sont pas interactives et les exemples ne modifient aucune donnée.",
+  "Navigation principale": "Navigation principale",
+  "Gestion": "Gestion",
+  "Gestion de la boutique": "Gestion de la boutique",
+  "Navigation mobile": "Navigation mobile",
+  "Rechercher dans les marchandises": "Rechercher dans les marchandises",
+  "Filtrer par état du stock": "Filtrer par état du stock",
+  "Tout le stock": "Tout le stock",
+  "Stock à surveiller": "Stock à surveiller",
+  "En rupture": "En rupture",
+  "marchandises": "marchandises",
+  "Effacer les filtres": "Effacer les filtres",
+  "Rechercher une marchandise à vendre": "Rechercher une marchandise à vendre"
 }

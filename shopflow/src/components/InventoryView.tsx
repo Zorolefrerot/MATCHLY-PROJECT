@@ -26,6 +26,7 @@ import {
 import { formatSaleTime, parseSaleDate } from '../utils/saleDate';
 import { grossMarginPercent } from '../utils/finance';
 import { compressProductImage } from '../utils/publicCatalog';
+import { filterInventory } from '../utils/inventoryFilter.mjs';
 
 interface CollectionDraftLine {
   key: string;
@@ -83,6 +84,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     }
   }, [settings.theme?.defaultCatalogFormat]);
   const [search, setSearch] = useState('');
+  const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
@@ -309,9 +311,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   );
   const totalPotentialProfitFC = totalInventorySaleValueFC - totalInventoryCostFC;
 
-  const filtered = products.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = filterInventory(products, search, stockFilter);
 
   // Compute daily stats per product
   const getProductDailyStats = (productId: string) => {
@@ -335,9 +335,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const selectedProductStats = detailsProduct ? getProductLifetimeStats(detailsProduct.id) : null;
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="sf-inventory space-y-6 pb-8">
       {/* Header + Add Product CTA */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 @md:flex-row @md:items-center @md:justify-between">
+      <div className="sf-page-heading flex flex-col gap-4 @md:flex-row @md:items-end @md:justify-between">
         <div>
           <h1 className="text-lg font-extrabold text-slate-900 @md:text-xl">
             Mes Marchandises & Stock ({products.length})
@@ -402,7 +402,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            type="text"
+            type="search"
+            aria-label="Rechercher dans les marchandises"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filtrer vos marchandises..."
@@ -410,8 +411,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           />
         </div>
 
+        <label className="sf-filter-label">
+          <span className="sr-only">Filtrer par état du stock</span>
+          <select value={stockFilter} onChange={(event) => setStockFilter(event.target.value as typeof stockFilter)} className="sf-filter-select">
+            <option value="all">Tout le stock</option>
+            <option value="low">Stock à surveiller</option>
+            <option value="out">En rupture</option>
+          </select>
+        </label>
         <div className="flex shrink-0 items-center gap-1 rounded-xl bg-slate-100 p-1">
           <button
+            type="button" aria-pressed={viewMode === 'table'}
             onClick={() => setViewMode('table')}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
               viewMode === 'table'
@@ -423,6 +433,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             <span>Tableau complet</span>
           </button>
           <button
+            type="button" aria-pressed={viewMode === 'cards'}
             onClick={() => setViewMode('cards')}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
               viewMode === 'cards'
@@ -436,8 +447,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
         </div>
       </div>
 
-      {/* Complete Table View (Shows all merchant metrics side by side) */}
-      {viewMode === 'table' ? (
+      <p className="sf-results-count" role="status">{filtered.length} / {products.length} marchandises</p>
+      {filtered.length === 0 ? (
+        <div className="sf-empty-state" role="status">
+          <PackagePlus className="h-6 w-6" aria-hidden="true" />
+          <h2>{products.length ? 'Aucune marchandise trouvée' : 'Votre stock est vide'}</h2>
+          <p>{products.length ? 'Modifiez la recherche ou le filtre pour retrouver vos articles.' : 'Ajoutez votre première marchandise pour commencer à vendre.'}</p>
+          {products.length ? <button type="button" onClick={() => { setSearch(''); setStockFilter('all'); }}>Effacer les filtres</button> : <button type="button" onClick={openCreateModal}>Ajouter une marchandise</button>}
+        </div>
+      ) : viewMode === 'table' ? (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
