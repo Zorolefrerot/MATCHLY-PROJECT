@@ -83,7 +83,7 @@ export const CreditsView: React.FC<CreditsViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="sf-credits space-y-6 pb-8">
       {/* Header */}
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 @md:flex-row @md:items-center @md:justify-between">
         <div>

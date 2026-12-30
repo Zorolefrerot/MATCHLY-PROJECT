@@ -1784,6 +1784,7 @@ export function App() {
       id="shopflow-theme-root"
       ref={appRootRef}
       style={themeInlineStyle}
+      data-screen={screenMode}
       data-mode={screenMode === 'landing' ? 'light' : settings.theme.colorMode}
       data-corners={settings.theme.cornerStyle}
       data-density={settings.theme.density}
@@ -1823,7 +1824,7 @@ export function App() {
       {/* Main Shell */}
       <div className="flex min-h-screen w-full">
         {/* Sidebar */}
-        <aside className="sf-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white p-5 lg:flex">
+        <aside className="sf-sidebar sf-workspace-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-slate-200 bg-white p-5 lg:flex">
             <div className="space-y-5">
               <div className="flex items-center gap-3 px-1">
                 <img
@@ -1900,7 +1901,7 @@ export function App() {
         <div className="@container flex min-w-0 flex-1 flex-col">
           {/* Sticky Mobile Header */}
           <header
-            className="relative z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs sf-safe-top lg:hidden"
+            className="sf-workspace-header relative z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs sf-safe-top lg:hidden"
           >
             <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-2.5">
               <div className="flex min-w-0 items-center gap-2">
@@ -1921,7 +1922,7 @@ export function App() {
           </header>
 
           {/* Main View Container */}
-          <main className="sf-app-main mx-auto max-w-7xl flex-1 p-4 pb-24 @md:p-6 lg:pb-8">
+          <main className="sf-app-main sf-workspace-main mx-auto max-w-7xl flex-1 p-4 pb-24 @md:p-6 lg:pb-8">
             {authUser && activeShop && (
               <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white px-4 py-3 shadow-sm" aria-label={i18nText('account.shopSyncTitle')}>
                 <div className="min-w-0">
@@ -2197,7 +2198,7 @@ export function App() {
           </main>
 
           {/* Bottom Navigation Bar */}
-          <nav aria-label="Navigation mobile" className="sf-bottom-nav fixed right-0 bottom-0 left-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white px-1 pt-2 shadow-lg sf-safe-bottom lg:hidden">
+          <nav aria-label="Navigation mobile" className="sf-bottom-nav sf-workspace-nav fixed right-0 bottom-0 left-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white px-1 pt-2 shadow-lg sf-safe-bottom lg:hidden">
             {mobileBottomItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
