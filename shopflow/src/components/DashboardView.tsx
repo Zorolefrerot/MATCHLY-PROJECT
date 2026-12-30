@@ -7,6 +7,7 @@ import {
   Calculator,
   Crown,
   Globe,
+  Package,
   PackagePlus,
   Receipt,
   ShoppingBag,
@@ -138,20 +139,197 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="sf-dashboard space-y-6 pb-8">
-      <header className="sf-page-heading">
+      <header className="sf-page-heading sf-dashboard-heading">
         <div className="min-w-0">
           <p className="sf-eyebrow">{t.tagline}</p>
           <h1 className="sf-page-title">{t.helloShop}, {settings.shopName}</h1>
           <p className="sf-page-description">{t.dashboardSubtitle}</p>
         </div>
-        {settings.shopLogo && <img src={settings.shopLogo} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />}
+        <button type="button" onClick={() => onNavigate('pos')} className="sf-primary-action sf-dashboard-action"><ShoppingBag className="h-4 w-4" />{guideCopy.sellButton}<ArrowRight className="h-4 w-4" /></button>
       </header>
-      <section className="sf-overview" aria-label={guideCopy.today}>
-        <div><span>{guideCopy.revenue}</span><strong>{fmt(totalCA)}</strong></div>
-        <div><span>{guideCopy.net}</span><strong>{fmtSigned(realNetRevenue)}</strong></div>
-        <div><span>{i18nText('nav.inventory')}</span><strong>{products.length}</strong></div>
-        <button type="button" onClick={() => onNavigate('pos')} className="sf-primary-action"><ShoppingBag className="h-4 w-4" />{guideCopy.sellButton}</button>
+      <section className="sf-dashboard-metrics" aria-label={guideCopy.today}>
+        <article className="sf-metric-card"><div className="sf-metric-top"><span>{guideCopy.revenue}</span><span className="sf-metric-icon"><ShoppingBag aria-hidden="true" /></span></div><strong>{fmt(totalCA)}</strong><small>{guideCopy.today}</small></article>
+        <article className="sf-metric-card"><div className="sf-metric-top"><span>{guideCopy.net}</span><span className="sf-metric-icon"><TrendingUp aria-hidden="true" /></span></div><strong>{fmtSigned(realNetRevenue)}</strong><small>{guideCopy.today}</small></article>
+        <article className="sf-metric-card"><div className="sf-metric-top"><span>{i18nText('nav.inventory')}</span><span className="sf-metric-icon"><Package aria-hidden="true" /></span></div><strong>{products.length}</strong><small>{i18nText('nav.inventory')}</small></article>
+        <article className="sf-metric-card"><div className="sf-metric-top"><span>{i18nText('capital.cashOnHandTitle')}</span><span className="sf-metric-icon"><Wallet aria-hidden="true" /></span></div><strong>{fmt(financeSummary.availableCashFC)}</strong><small>{settings.currency}</small></article>
       </section>
+
+      {/* Middle 2-Column Section: 7-Day Chart + Low Stock & Credit Alerts */}
+      <div className="sf-dashboard-insights grid grid-cols-1 gap-6 @lg:grid-cols-12">
+        {/* Left: Weekly Evolution */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 @lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Évolution de la semaine (CA et marge sur ventes)
+              </h2>
+              <p className="text-xs text-slate-500">
+                Touchez un jour pour voir le détail exact
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-50 px-3 py-1.5 text-right text-xs">
+              <span className="font-semibold text-slate-500">{activeDay.day} : </span>
+              <span className="font-bold text-slate-900 tabular-nums">
+                CA {fmt(activeDay.caFC)}
+              </span>
+              <span className="mx-1.5 text-slate-300">|</span>
+              <span className="font-bold text-emerald-600 tabular-nums">
+                Marge {fmtSigned(activeDay.netProfitFC)}
+              </span>
+            </div>
+          </div>
+
+          {/* Interactive chart uses only recorded sales; no demo bars are shown. */}
+          {!hasWeekSales && (
+            <p className="mt-5 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
+              Vos ventes apparaîtront ici après votre première transaction.
+            </p>
+          )}
+          <div className="mt-6 grid h-48 grid-cols-7 items-end gap-2.5 pt-4">
+            {chartDays.map((item, idx) => {
+              const caHeightPct = hasWeekSales && item.caFC > 0
+                ? Math.max(14, Math.round((item.caFC / maxCA) * 100))
+                : 0;
+              const profitHeightPct = hasWeekSales && item.netProfitFC !== 0
+                ? Math.max(8, Math.round((Math.abs(item.netProfitFC) / maxCA) * 100))
+                : 0;
+              const isSelected = idx === selectedDayIdx;
+              const isToday = idx === chartDays.length - 1;
+
+              return (
+                <button
+                  key={item.day}
+                  type="button"
+                  onClick={() => setSelectedDayIdx(idx)}
+                  aria-pressed={isSelected}
+                  className={`group flex h-full flex-col items-center justify-end rounded-xl p-1.5 transition ${
+                    isSelected ? 'bg-emerald-50/70 ring-1 ring-emerald-200' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="relative flex h-full w-full max-w-[36px] items-end justify-center gap-1">
+                    <div
+                      style={{ height: `${caHeightPct}%` }}
+                      className={`w-1/2 rounded-t-md transition-all ${
+                        isSelected ? 'bg-slate-700' : 'bg-slate-200 group-hover:bg-slate-300'
+                      }`}
+                    />
+                    <div
+                      style={{ height: `${profitHeightPct}%` }}
+                      className={`w-1/2 rounded-t-md transition-all ${
+                        item.netProfitFC < 0
+                          ? (isSelected ? 'bg-red-600' : 'bg-red-400 group-hover:bg-red-500')
+                          : (isSelected ? 'bg-emerald-600' : 'bg-emerald-400 group-hover:bg-emerald-500')
+                      }`}
+                    />
+                  </div>
+                  <span
+                    className={`mt-2 text-xs font-semibold ${
+                      isToday
+                        ? 'text-emerald-700'
+                        : isSelected
+                          ? 'text-slate-900'
+                          : 'text-slate-500'
+                    }`}
+                  >
+                    {item.day}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 flex items-center justify-center gap-6 border-t border-slate-100 pt-3 text-xs text-slate-500">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-slate-700" />
+              Chiffre d’Affaires (CA)
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
+              Marge sur ventes (avant frais)
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Alerts Stock Faible + Résumé Crédits */}
+        <div className="flex flex-col justify-between gap-4 @lg:col-span-5">
+          {/* Stock Alerts Card */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-500" />
+                <h2 className="text-sm font-bold text-slate-900">
+                  Marchandises à racheter bientôt ({lowStockProducts.length})
+                </h2>
+              </div>
+              <button
+                onClick={() => onNavigate('inventory')}
+                className="text-xs font-semibold text-emerald-700 hover:underline"
+              >
+                Voir le stock
+              </button>
+            </div>
+
+            {lowStockProducts.length === 0 ? (
+              <p className="mt-4 rounded-xl bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
+                Tous vos produits ont un bon niveau de stock aujourd’hui.
+              </p>
+            ) : (
+              <div className="mt-3.5 space-y-2.5">
+                {lowStockProducts.slice(0, 3).map((prod) => (
+                  <div
+                    key={prod.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/50 p-2.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <img
+                        src={prod.image}
+                        alt={prod.name}
+                        className="h-10 w-10 shrink-0 rounded-lg object-cover bg-white"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-900">
+                          {prod.name}
+                        </p>
+                        <p className="text-[11px] font-medium text-amber-700">
+                          Reste seulement <strong>{prod.stock} {prod.unit}s</strong> (seuil : {prod.minStockAlert})
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => onRestockProduct(prod)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-700 shadow-2xs ring-1 ring-slate-200 transition hover:bg-emerald-50"
+                    >
+                      <PackagePlus className="h-3.5 w-3.5" />
+                      <span>+ Stock</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Customer Credit Card ("Bon") */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Carnet « Bon / Crédit Clients »
+                </span>
+                <div className="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">
+                  {fmt(totalCreditsUnpaid)}{' '}
+                  <span className="text-xs font-medium text-slate-500">dehors à récupérer</span>
+                </div>
+              </div>
+              <button
+                onClick={() => onNavigate('credits')}
+                className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-emerald-600 hover:text-white"
+              >
+                Gérer ({credits.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <section aria-label={i18nText('capital.cashOnHandTitle')} className="sf-cash-summary min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex min-w-0 flex-col gap-3 @sm:flex-row @sm:items-center @sm:justify-between">
@@ -449,182 +627,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               3. Votre Revenu Net ({profitRatio}%)
             </span>
             <span className="font-extrabold text-emerald-700 tabular-nums">{fmt(realNetRevenue)}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Middle 2-Column Section: 7-Day Chart + Low Stock & Credit Alerts */}
-      <div className="grid grid-cols-1 gap-6 @lg:grid-cols-12">
-        {/* Left: Weekly Evolution */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 @lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                Évolution de la semaine (CA et marge sur ventes)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Touchez un jour pour voir le détail exact
-              </p>
-            </div>
-            <div className="rounded-xl bg-slate-50 px-3 py-1.5 text-right text-xs">
-              <span className="font-semibold text-slate-500">{activeDay.day} : </span>
-              <span className="font-bold text-slate-900 tabular-nums">
-                CA {fmt(activeDay.caFC)}
-              </span>
-              <span className="mx-1.5 text-slate-300">|</span>
-              <span className="font-bold text-emerald-600 tabular-nums">
-                Marge {fmtSigned(activeDay.netProfitFC)}
-              </span>
-            </div>
-          </div>
-
-          {/* Interactive chart uses only recorded sales; no demo bars are shown. */}
-          {!hasWeekSales && (
-            <p className="mt-5 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
-              Vos ventes apparaîtront ici après votre première transaction.
-            </p>
-          )}
-          <div className="mt-6 grid h-48 grid-cols-7 items-end gap-2.5 pt-4">
-            {chartDays.map((item, idx) => {
-              const caHeightPct = hasWeekSales && item.caFC > 0
-                ? Math.max(14, Math.round((item.caFC / maxCA) * 100))
-                : 0;
-              const profitHeightPct = hasWeekSales && item.netProfitFC !== 0
-                ? Math.max(8, Math.round((Math.abs(item.netProfitFC) / maxCA) * 100))
-                : 0;
-              const isSelected = idx === selectedDayIdx;
-              const isToday = idx === chartDays.length - 1;
-
-              return (
-                <button
-                  key={item.day}
-                  type="button"
-                  onClick={() => setSelectedDayIdx(idx)}
-                  className={`group flex h-full flex-col items-center justify-end rounded-xl p-1.5 transition ${
-                    isSelected ? 'bg-emerald-50/70 ring-1 ring-emerald-200' : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="relative flex h-full w-full max-w-[36px] items-end justify-center gap-1">
-                    <div
-                      style={{ height: `${caHeightPct}%` }}
-                      className={`w-1/2 rounded-t-md transition-all ${
-                        isSelected ? 'bg-slate-700' : 'bg-slate-200 group-hover:bg-slate-300'
-                      }`}
-                    />
-                    <div
-                      style={{ height: `${profitHeightPct}%` }}
-                      className={`w-1/2 rounded-t-md transition-all ${
-                        item.netProfitFC < 0
-                          ? (isSelected ? 'bg-red-600' : 'bg-red-400 group-hover:bg-red-500')
-                          : (isSelected ? 'bg-emerald-600' : 'bg-emerald-400 group-hover:bg-emerald-500')
-                      }`}
-                    />
-                  </div>
-                  <span
-                    className={`mt-2 text-xs font-semibold ${
-                      isToday
-                        ? 'text-emerald-700'
-                        : isSelected
-                          ? 'text-slate-900'
-                          : 'text-slate-500'
-                    }`}
-                  >
-                    {item.day}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-3 flex items-center justify-center gap-6 border-t border-slate-100 pt-3 text-xs text-slate-500">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-slate-700" />
-              Chiffre d’Affaires (CA)
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
-              Marge sur ventes (avant frais)
-            </span>
-          </div>
-        </div>
-
-        {/* Right: Alerts Stock Faible + Résumé Crédits */}
-        <div className="flex flex-col justify-between gap-4 @lg:col-span-5">
-          {/* Stock Alerts Card */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-500" />
-                <h2 className="text-sm font-bold text-slate-900">
-                  Marchandises à racheter bientôt ({lowStockProducts.length})
-                </h2>
-              </div>
-              <button
-                onClick={() => onNavigate('inventory')}
-                className="text-xs font-semibold text-emerald-700 hover:underline"
-              >
-                Voir le stock
-              </button>
-            </div>
-
-            {lowStockProducts.length === 0 ? (
-              <p className="mt-4 rounded-xl bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
-                Tous vos produits ont un bon niveau de stock aujourd’hui.
-              </p>
-            ) : (
-              <div className="mt-3.5 space-y-2.5">
-                {lowStockProducts.slice(0, 3).map((prod) => (
-                  <div
-                    key={prod.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50/50 p-2.5"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <img
-                        src={prod.image}
-                        alt={prod.name}
-                        className="h-10 w-10 shrink-0 rounded-lg object-cover bg-white"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-slate-900">
-                          {prod.name}
-                        </p>
-                        <p className="text-[11px] font-medium text-amber-700">
-                          Reste seulement <strong>{prod.stock} {prod.unit}s</strong> (seuil : {prod.minStockAlert})
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => onRestockProduct(prod)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-700 shadow-2xs ring-1 ring-slate-200 transition hover:bg-emerald-50"
-                    >
-                      <PackagePlus className="h-3.5 w-3.5" />
-                      <span>+ Stock</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Customer Credit Card ("Bon") */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Carnet « Bon / Crédit Clients »
-                </span>
-                <div className="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">
-                  {fmt(totalCreditsUnpaid)}{' '}
-                  <span className="text-xs font-medium text-slate-500">dehors à récupérer</span>
-                </div>
-              </div>
-              <button
-                onClick={() => onNavigate('credits')}
-                className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-emerald-600 hover:text-white"
-              >
-                Gérer ({credits.length})
-              </button>
-            </div>
           </div>
         </div>
       </div>

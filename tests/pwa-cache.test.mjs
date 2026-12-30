@@ -9,7 +9,7 @@ const scope = 'https://example.test/app/';
 function serviceWorker({ failInstall = false } = {}) {
   const listeners = {};
   const stores = new Map([
-    ['shopflow-pwa-v17', new Map([[`${scope}index.html`, 'old shell']])],
+    ['shopflow-pwa-v18', new Map([[`${scope}index.html`, 'old shell']])],
     ['other-application', new Map()],
   ]);
   let skipped = false;
@@ -54,10 +54,10 @@ test('PWA installation updates its cache without touching other caches and serve
   const sw = serviceWorker();
   await lifecycle(sw.listeners.install);
   assert.equal(sw.skipped, true);
-  assert.ok(sw.stores.has('shopflow-pwa-v18'));
+  assert.ok(sw.stores.has('shopflow-pwa-v19'));
   await lifecycle(sw.listeners.activate);
   assert.equal(sw.claimed, true);
-  assert.equal(sw.stores.has('shopflow-pwa-v17'), false);
+  assert.equal(sw.stores.has('shopflow-pwa-v18'), false);
   assert.equal(sw.stores.has('other-application'), true);
   let response;
   sw.listeners.fetch({ request: { method: 'GET', url: scope, mode: 'navigate' }, respondWith(promise) { response = promise; } });
@@ -68,5 +68,5 @@ test('failed PWA pre-cache does not activate the new version or delete the previ
   const sw = serviceWorker({ failInstall: true });
   await assert.rejects(lifecycle(sw.listeners.install), /offline/);
   assert.equal(sw.skipped, false);
-  assert.ok(sw.stores.has('shopflow-pwa-v17'));
+  assert.ok(sw.stores.has('shopflow-pwa-v18'));
 });
